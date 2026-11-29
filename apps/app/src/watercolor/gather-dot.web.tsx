@@ -1,18 +1,22 @@
 import { gatherAt } from "@it/watercolor/gather";
 import { PALETTES } from "@it/watercolor/palettes";
 import {
-  FULLSCREEN_VERTEX_GLSL,
   GATHER_SKSL,
   cyclePaletteUniforms,
   gatherUniforms,
   paletteUniforms,
   skslToGlsl,
 } from "@it/watercolor/shaders";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { View } from "react-native";
 import { useReducedMotion } from "react-native-reanimated";
 import { AnimatedPaintedOrb } from "./animated-painted-orb";
 import { DOT_TEST_ID, dotAccessibility } from "./types";
+import {
+  bindFullscreenTriangle,
+  buildProgram,
+  useWebGlCanvas,
+} from "./use-webgl-canvas";
 
 const GLSL = skslToGlsl(GATHER_SKSL);
 // With reduced motion: the gathered dot, still.
@@ -47,61 +51,26 @@ export function GatherDot({ size, accessibilityLabel }: GatherDotProps) {
   );
 }
 
+const contextAttributes: WebGLContextAttributes = {
+  alpha: true,
+  premultipliedAlpha: true,
+  preserveDrawingBuffer: true,
+};
+
 function GatherCanvas({ size, onFail }: { size: number; onFail: () => void }) {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const { canvasRef, prepare } = useWebGlCanvas(contextAttributes);
   const reduce = useReducedMotion();
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    // The pixel ratio is read here, in the browser, and the canvas sized from
-    // it. Read during render, it was 1 in the build's static HTML, and
-    // hydration keeps that canvas size, so on a 2x screen the shader drew at
-    // 2x into a 1x canvas and only a quarter of the dot showed.
-    const ratio = Math.min(window.devicePixelRatio || 1, 3);
-    if (canvas) {
-      canvas.width = Math.round(size * ratio);
-      canvas.height = Math.round(size * ratio);
-    }
-    const gl = canvas?.getContext("webgl2", {
-      alpha: true,
-      premultipliedAlpha: true,
-      preserveDrawingBuffer: true,
-    });
-    if (!canvas || !gl) {
+    const prepared = prepare(size);
+    const program = prepared ? buildProgram(prepared.gl, GLSL) : null;
+    if (!prepared || !program) {
       onFail();
       return;
     }
-    const make = (type: number, src: string) => {
-      const sh = gl.createShader(type);
-      if (!sh) return null;
-      gl.shaderSource(sh, src);
-      gl.compileShader(sh);
-      return gl.getShaderParameter(sh, gl.COMPILE_STATUS) ? sh : null;
-    };
-    const vs = make(gl.VERTEX_SHADER, FULLSCREEN_VERTEX_GLSL);
-    const fs = make(gl.FRAGMENT_SHADER, GLSL);
-    const program = gl.createProgram();
-    if (!vs || !fs || !program) {
-      onFail();
-      return;
-    }
-    gl.attachShader(program, vs);
-    gl.attachShader(program, fs);
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-      onFail();
-      return;
-    }
+    const { canvas, gl, ratio } = prepared;
     gl.useProgram(program);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-    gl.bufferData(
-      gl.ARRAY_BUFFER,
-      new Float32Array([-1, -1, 3, -1, -1, 3]),
-      gl.STATIC_DRAW,
-    );
-    const pos = gl.getAttribLocation(program, "aPos");
-    gl.enableVertexAttribArray(pos);
-    gl.vertexAttribPointer(pos, 2, gl.FLOAT, false, 0, 0);
+    const buffer = bindFullscreenTriangle(gl, program);
 
     const at = (name: string) => gl.getUniformLocation(program, name);
     const it = paletteUniforms(PALETTES["it-orb"]);
@@ -138,10 +107,12 @@ function GatherCanvas({ size, onFail }: { size: number; onFail: () => void }) {
     draw(start);
     return () => {
       cancelAnimationFrame(frame);
-      // Free the GPU context: browsers allow only a few per page.
-      gl.getExtension("WEBGL_lose_context")?.loseContext();
+      // The context stays for the next run (useWebGlCanvas); this run's
+      // program and buffer go.
+      gl.deleteProgram(program);
+      gl.deleteBuffer(buffer);
     };
-  }, [size, reduce, onFail]);
+  }, [prepare, size, reduce, onFail]);
 
   return (
     <canvas
