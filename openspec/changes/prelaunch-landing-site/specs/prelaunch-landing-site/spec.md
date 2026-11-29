@@ -7,7 +7,7 @@ The public site before launch: a landing page with an email signup and an About 
 ## ADDED Requirements
 
 ### Requirement: Only the landing pages exist
-A landing build SHALL contain only the Home, About, and not-found pages. Every other address SHALL return the not-found page with a 404 status, and no other page's content SHALL be in the build's HTML or JavaScript.
+A landing build SHALL contain only the Home, About, Confirm, and not-found pages, and no other page's content SHALL be in its HTML or JavaScript. The host SHALL answer every other address with the not-found page and a 404 status.
 
 #### Scenario: An app address
 - **WHEN** someone opens `/onboarding/world` on the landing site
@@ -30,7 +30,7 @@ Home SHALL offer an email field that sends the address to the configured signup 
 - **AND** the Worker emails a confirmation link and adds nothing to the list yet
 
 ### Requirement: Double opt-in
-An address SHALL join the list only after its owner presses "Confirm my email" on the page a confirmation link opens. Links SHALL expire after seven days, SHALL be signed so they can't be forged or changed, and SHALL confirm nothing when merely opened.
+An address SHALL join the list only after its owner presses "Confirm my email" on the page a confirmation link opens. Links SHALL expire after seven days, SHALL be signed so they can't be forged or changed, SHALL confirm nothing when merely opened, and SHALL carry their token after `#`, so the address never reaches the static host.
 
 #### Scenario: Confirm
 - **WHEN** someone opens the emailed link and presses "Confirm my email"
@@ -41,7 +41,7 @@ An address SHALL join the list only after its owner presses "Confirm my email" o
 - **THEN** nothing joins the list and the page says "That link didn't work." with a way back to sign up
 
 ### Requirement: Search engines
-The landing site's pages SHALL be indexable, with a title and a description. Every full-app build SHALL ask search engines not to index or follow it until launch.
+Home and About SHALL be indexable, with a title and a description; the landing site's `robots.txt` SHALL ask search engines to skip `/confirm`. Every full-app web export SHALL ask search engines not to index or follow it until launch.
 
 #### Scenario: Full-app preview
 - **WHEN** a crawler loads any page of a full-app build
@@ -62,7 +62,7 @@ The site SHALL NOT describe anything as available to try; About SHALL say nothin
 - **THEN** it says nothing is ready to try yet
 
 ### Requirement: Accessibility
-The email field SHALL have a label, the error SHALL be announced politely to screen readers, every control SHALL be reachable by keyboard with a target at least 44 points tall, and the living mark SHALL hold still under reduced motion.
+The email field SHALL have a label, errors SHALL be announced politely to screen readers from a live region already on the page, every control SHALL be reachable by keyboard with a target at least 44 points tall (links inside running text excepted, as WCAG 2.2's target-size rule allows), meaning SHALL never rest on colour alone, and the living mark SHALL hold still under reduced motion.
 
 #### Scenario: Screen reader
 - **WHEN** a screen-reader user submits an incomplete address

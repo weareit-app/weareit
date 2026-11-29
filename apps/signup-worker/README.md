@@ -1,23 +1,27 @@
 # Signup Worker
 
-Double opt-in for the landing site's email list, which lives in a Resend contact segment. Resend's API needs a secret key, which can't sit in the static landing page, so this Cloudflare Worker holds it. It stores nothing. Decision: `docs/architecture/decisions.md` (Hosting, email and deploys); spec: `openspec/changes/prelaunch-landing-site`.
+Double opt-in for the landing site's email list, which lives in a Resend contact segment. Resend's API needs a secret key, which can't sit in the static landing page, so this Cloudflare Worker holds it. The Worker stores nothing. Decision: `docs/architecture/decisions.md` (Hosting, email and deploys); spec: `openspec/changes/prelaunch-landing-site`; request and error shapes: `@it/api-contract/signup`.
 
 ## How it works
 
-1. **Sign up** (`POST /`, JSON `{ email, website }`). The Worker emails a link to `https://weareit.app/confirm?t=<token>` and adds nothing to Resend yet. The token holds the address and an expiry seven days out, signed with HMAC-SHA256 under `SIGNUP_SIGNING_KEY` (`src/confirm-token.ts`), so the Worker needs no storage to trust it later.
-2. **Confirm** (`POST /confirm`, JSON `{ token }`). The link opens a page with a "Confirm my email" button (`apps/app/landing/confirm.tsx`); the button, not the link, confirms, because mail scanners open links in incoming email. The Worker checks the signature and expiry, then adds the address to the segment.
+1. **Request a confirmation** (`POST /`, JSON `{ email, website }`). The Worker emails a link to `https://weareit.app/confirm#t=<token>` and adds nothing to Resend yet. The token holds the address and an expiry seven days out, signed with HMAC-SHA256 under `SIGNUP_SIGNING_KEY` (`src/confirm-token.ts`), so the Worker needs no storage to trust it later. The token comes after `#`, which browsers don't send to a server, so the address stays out of the static host's request logs.
+2. **Confirm** (`POST /confirm`, JSON `{ token }`). The link opens a page with a "Confirm my email" button (`apps/app/src/components/landing/confirm-signup.tsx`); the button, not the link, confirms, because mail scanners open links in incoming email. The Worker checks the signature and expiry, then adds the address to the segment.
 
-`website` is a hidden field people never see; a request that fills it gets a normal "ok" and nothing is sent. Only `ALLOWED_ORIGIN` (`wrangler.jsonc`) may post. Failures show in the Worker's logs in the Cloudflare dashboard as the Resend status code only, never the address.
+`website` is a hidden field people never see; a request that fills it gets a normal "ok" and nothing is sent. Only `ALLOWED_ORIGIN` (`wrangler.jsonc`) may post. Errors come back as codes (`EMAIL_INVALID`, `CONFIRM_LINK_INVALID`, `ORIGIN_NOT_ALLOWED`, `EMAIL_LIST_UNAVAILABLE`, `NOT_FOUND`), and the landing page writes the words. A failed Resend call is logged as `resend_request_failed` with the operation and status code only, never the address; logs are in the Worker's page in the Cloudflare dashboard.
+
+A contact who unsubscribed and then presses an old link is added to the segment but stays unsubscribed, and Resend sends unsubscribed contacts no broadcasts (resend.com/docs/dashboard/contacts/managing-unsubscribe-list, checked 2026-11-29).
 
 Each confirmation email counts against Resend's transactional sending: the Free plan allows 3,000 a month and 100 a day (resend.com/pricing, checked 2026-11-29).
+
+The Worker depends on `@it/api-contract` (the shared signup schemas), `@it/log`, and Zod, which Wrangler bundles: 781 KiB, 123 KiB gzipped (`wrangler deploy --dry-run`, 2026-11-29).
 
 ## Setup (once)
 
 1. **Resend.**
-   - Verify `weareit.app` as a sending domain (Domains, then add the DNS records it lists in Cloudflare). The confirmation email comes from `FROM_ADDRESS` in `wrangler.jsonc`, and Resend refuses to send from an unverified domain.
+   - Verify `weareit.app` as a sending domain (Domains, then add the DNS records it lists in Cloudflare). The confirmation email comes from `FROM_ADDRESS` in `wrangler.jsonc`, and Resend refuses to send from an unverified domain ("The `domain.com` domain is not verified", resend.com/docs/api-reference/errors, checked 2026-11-29).
    - Create a segment for landing signups and note its ID.
-   - Create an API key with **full access**: a "sending access" key can only send email, not add contacts.
-2. **Signing key.** Make a long random secret; nobody needs to remember it:
+   - Create an API key with **full access**: a "sending access" key "can only send emails" (resend.com/docs/api-reference/api-keys/create-api-key, checked 2026-11-29), and confirming adds a contact.
+2. **Signing key.** Make a long random secret (the Worker refuses one under 32 characters); nobody needs to remember it:
 
    ```sh
    openssl rand -base64 32
@@ -35,7 +39,7 @@ Each confirmation email counts against Resend's transactional sending: the Free 
    pnpm secret SIGNUP_SIGNING_KEY
    ```
 
-4. **Deploy.** `pnpm run deploy` (with `run`: plain `pnpm deploy` is pnpm's own command for copying a workspace package) bundles `src/index.ts` and serves it at `https://signup.weareit.app`. weareit.app's DNS is on Cloudflare, so the deploy creates that record and its certificate; the Worker has no `workers.dev` address.
+4. **Deploy.** `pnpm run deploy`, with `run`: plain `pnpm deploy` is pnpm's own command, "Deploy a package from a workspace" (`pnpm help deploy`, pnpm 11.25.0, checked 2026-11-29). It bundles `src/index.ts` and serves it at `https://signup.weareit.app`, a Custom Domain: "Cloudflare will create DNS records and issue necessary certificates on your behalf" (developers.cloudflare.com/workers/configuration/routing/custom-domains, checked 2026-11-29). The Worker has no `workers.dev` address.
 5. **Landing site.** Set the Render static site's `EXPO_PUBLIC_SIGNUP_URL` to `https://signup.weareit.app/` and redeploy it.
 6. **Check.** Sign up once on `weareit.app`, open the email, press Confirm, and check the address appears in the Resend segment.
 
@@ -43,4 +47,4 @@ To test the landing page against a preview build on another origin, change `ALLO
 
 ## Moving off it later
 
-Point `EXPO_PUBLIC_SIGNUP_URL` at an endpoint on It's API that does the same two steps, redeploy the landing site, then delete the Worker (`pnpm run wrangler delete`) and revoke its Resend key. The list stays in Resend.
+Point `EXPO_PUBLIC_SIGNUP_URL` at an endpoint on It's API that does the same two steps with the same schemas, redeploy the landing site, then delete the Worker (`pnpm run wrangler delete`) and revoke its Resend key. The list stays in Resend.

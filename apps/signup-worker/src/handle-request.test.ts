@@ -1,6 +1,7 @@
+import type { Log } from "@it/log/log";
 import { describe, expect, it, vi } from "vitest";
 import { signConfirmToken } from "./confirm-token";
-import { handleRequest, type SignupConfig } from "./signup";
+import { handleRequest, type SignupConfig } from "./handle-request";
 
 const config: SignupConfig = {
   resendApiKey: "re_test_key",
@@ -27,10 +28,19 @@ function resendReturning(...statuses: number[]) {
   );
 }
 
-function run(request: Request, resend: typeof fetch, at = now) {
+function fakeLog() {
+  return { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
+}
+
+function run(
+  request: Request,
+  resend: typeof fetch,
+  { at = now, log = fakeLog() }: { at?: number; log?: Log } = {},
+) {
   return handleRequest(request, config, {
     fetchResend: resend,
     now: () => at,
+    log,
   });
 }
 
@@ -42,7 +52,7 @@ function sentBody(resend: ReturnType<typeof resendReturning>, index = 0) {
   >;
 }
 
-describe("signing up", () => {
+describe("requesting a confirmation", () => {
   it("emails a confirmation link and adds nobody yet", async () => {
     const resend = resendReturning(200);
     const response = await run(
@@ -66,8 +76,9 @@ describe("signing up", () => {
       to: ["maya@example.com"],
       subject: "Confirm your email for We Are It",
     });
+    // After `#`, so the static host never receives the address.
     expect(String(email.text)).toMatch(
-      /https:\/\/weareit\.app\/confirm\?t=[\w.%-]+/,
+      /https:\/\/weareit\.app\/confirm#t=[\w.%-]+/,
     );
   });
 
@@ -76,7 +87,7 @@ describe("signing up", () => {
     const response = await run(post("/", { email: "maya@" }), resend);
 
     expect(response.status).toBe(400);
-    expect(await response.json()).toEqual({ error: "invalid_email" });
+    expect(await response.json()).toEqual({ error: "EMAIL_INVALID" });
     expect(resend).not.toHaveBeenCalled();
   });
 
@@ -87,8 +98,9 @@ describe("signing up", () => {
       headers: { Origin: config.allowedOrigin },
       body: "email=maya@example.com",
     });
+    const response = await run(request, resend);
 
-    expect((await run(request, resend)).status).toBe(400);
+    expect(await response.json()).toEqual({ error: "EMAIL_INVALID" });
     expect(resend).not.toHaveBeenCalled();
   });
 
@@ -103,25 +115,28 @@ describe("signing up", () => {
     expect(resend).not.toHaveBeenCalled();
   });
 
-  it("reports Resend failing without logging the address", async () => {
-    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+  it("logs Resend failing by operation and status, not the address", async () => {
+    const log = fakeLog();
     const response = await run(
       post("/", { email: "maya@example.com" }),
       resendReturning(500),
+      { log },
     );
 
     expect(response.status).toBe(502);
-    expect(await response.json()).toEqual({ error: "unavailable" });
-    expect(error).toHaveBeenCalledWith("Resend emails returned 500");
-    error.mockRestore();
+    expect(await response.json()).toEqual({ error: "EMAIL_LIST_UNAVAILABLE" });
+    expect(log.error).toHaveBeenCalledWith("resend_request_failed", {
+      operation: "send_confirmation_email",
+      status: 500,
+    });
   });
 });
 
 describe("confirming", () => {
   async function linkToken(at = now) {
     const resend = resendReturning(200);
-    await run(post("/", { email: "maya@example.com" }), resend, at);
-    const link = /confirm\?t=([\w.%-]+)/.exec(String(sentBody(resend).text));
+    await run(post("/", { email: "maya@example.com" }), resend, { at });
+    const link = /confirm#t=([\w.%-]+)/.exec(String(sentBody(resend).text));
     return decodeURIComponent(link?.[1] ?? "");
   }
 
@@ -149,14 +164,32 @@ describe("confirming", () => {
     );
   });
 
+  it("logs a failed add by operation and status", async () => {
+    const token = await linkToken();
+    const log = fakeLog();
+    const response = await run(
+      post("/confirm", { token }),
+      resendReturning(422, 500),
+      { log },
+    );
+
+    expect(response.status).toBe(502);
+    expect(log.error).toHaveBeenCalledWith("resend_request_failed", {
+      operation: "add_contact",
+      status: 500,
+    });
+  });
+
   it("refuses a link older than seven days", async () => {
     const token = await linkToken();
     const resend = resendReturning(200);
     const eightDays = now + 8 * 24 * 60 * 60 * 1000;
-    const response = await run(post("/confirm", { token }), resend, eightDays);
+    const response = await run(post("/confirm", { token }), resend, {
+      at: eightDays,
+    });
 
     expect(response.status).toBe(400);
-    expect(await response.json()).toEqual({ error: "invalid_link" });
+    expect(await response.json()).toEqual({ error: "CONFIRM_LINK_INVALID" });
     expect(resend).not.toHaveBeenCalled();
   });
 
@@ -165,8 +198,13 @@ describe("confirming", () => {
     const resend = resendReturning(200);
     const response = await run(post("/confirm", { token }), resend);
 
-    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: "CONFIRM_LINK_INVALID" });
     expect(resend).not.toHaveBeenCalled();
+  });
+
+  it("refuses a request with no token", async () => {
+    const response = await run(post("/confirm", {}), resendReturning(200));
+    expect(await response.json()).toEqual({ error: "CONFIRM_LINK_INVALID" });
   });
 });
 
@@ -179,6 +217,7 @@ describe("requests", () => {
     );
 
     expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({ error: "ORIGIN_NOT_ALLOWED" });
     expect(resend).not.toHaveBeenCalled();
   });
 
@@ -196,11 +235,19 @@ describe("requests", () => {
     );
   });
 
-  it("answers unknown paths with 404", async () => {
-    const response = await run(
+  it("answers other paths and methods with NOT_FOUND", async () => {
+    const other = await run(
       post("/other", { email: "maya@example.com" }),
       resendReturning(200),
     );
-    expect(response.status).toBe(404);
+    const get = await run(
+      new Request("https://signup.weareit.app/", {
+        headers: { Origin: config.allowedOrigin },
+      }),
+      resendReturning(200),
+    );
+
+    expect(other.status).toBe(404);
+    expect(await get.json()).toEqual({ error: "NOT_FOUND" });
   });
 });

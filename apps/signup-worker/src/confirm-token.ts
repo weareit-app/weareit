@@ -4,6 +4,15 @@
 //
 // Token: base64url(JSON {email, expires}) "." base64url(signature).
 
+import { z } from "zod";
+
+// What a token carries once its signature checks out.
+const confirmTokenPayloadSchema = z.object({
+  email: z.string(),
+  // Milliseconds since the epoch.
+  expires: z.number(),
+});
+
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
@@ -35,24 +44,24 @@ export async function verifyConfirmToken(
   const signatureBytes = fromBase64Url(signature);
   if (!signatureBytes) return null;
   // `verify` compares in constant time.
-  const valid = await crypto.subtle.verify(
+  const isSignedByUs = await crypto.subtle.verify(
     "HMAC",
     await importKey(signingKey),
     signatureBytes,
     encoder.encode(payload),
   );
-  if (!valid) return null;
+  if (!isSignedByUs) return null;
   const payloadBytes = fromBase64Url(payload);
   if (!payloadBytes) return null;
+  let json: unknown;
   try {
-    const parsed: unknown = JSON.parse(decoder.decode(payloadBytes));
-    if (typeof parsed !== "object" || parsed === null) return null;
-    const { email, expires } = parsed as Record<string, unknown>;
-    if (typeof email !== "string" || typeof expires !== "number") return null;
-    return now < expires ? email : null;
+    json = JSON.parse(decoder.decode(payloadBytes));
   } catch {
     return null;
   }
+  const parsed = confirmTokenPayloadSchema.safeParse(json);
+  if (!parsed.success) return null;
+  return now < parsed.data.expires ? parsed.data.email : null;
 }
 
 function importKey(signingKey: string) {

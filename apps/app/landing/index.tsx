@@ -1,6 +1,7 @@
 import { ScrollView, View } from "react-native";
 import { Text } from "../src/components/text";
-import { EmailSignup } from "../src/landing/email-signup";
+import { EmailSignup } from "../src/components/landing/email-signup";
+import { isSignupAvailable } from "../src/landing/signup-client";
 import { BrandMark } from "../src/watercolor/brand-mark";
 
 // The pre-launch landing page: the living mark, the promise, and a way to
@@ -23,7 +24,7 @@ export default function LandingScreen() {
             It can be better.
           </Text>
         </View>
-        <EmailSignup />
+        {isSignupAvailable() ? <EmailSignup /> : null}
       </View>
     </ScrollView>
   );

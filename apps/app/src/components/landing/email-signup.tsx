@@ -1,54 +1,40 @@
+import { emailAddressSchema } from "@it/api-contract/signup";
 import { useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
-import { Text } from "../components/text";
-import { appEnv } from "../env";
-import { postToSignup, SIGNUP_OFFLINE, SIGNUP_UNAVAILABLE } from "./signup-api";
+import { requestConfirmation } from "../../landing/signup-client";
+import { signupErrorCopy } from "../../landing/signup-error-copy";
+import { Text } from "../text";
 
-// A loose check that catches typos before sending; the signup Worker checks
-// again.
-const looksLikeEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-type Status = "idle" | "sending" | "done";
+type Status = "idle" | "sending" | "sent";
 
 // "Get an email when It opens": sends the address to the signup Worker
-// (apps/signup-worker), which emails a link to confirm it (double opt-in;
-// the confirm page is landing/confirm.tsx). Hidden when
-// EXPO_PUBLIC_SIGNUP_URL is unset, so a build without the Worker shows no
-// form that can't work.
+// (apps/signup-worker), which emails a link to confirm it (double opt-in; the
+// link opens landing/confirm.tsx). The landing page shows this only when
+// EXPO_PUBLIC_SIGNUP_URL is set.
 export function EmailSignup() {
   const [email, setEmail] = useState("");
   // A field people never see or reach; bots that fill every field fill it.
   const [website, setWebsite] = useState("");
   const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState<string | null>(null);
-  if (!appEnv.signupUrl) return null;
 
   const submit = async () => {
-    const address = email.trim();
-    if (!looksLikeEmail.test(address)) {
-      setError("That email address doesn't look complete.");
+    if (!emailAddressSchema.safeParse(email).success) {
+      setError(signupErrorCopy("request", "EMAIL_INVALID"));
       return;
     }
     setError(null);
     setStatus("sending");
-    try {
-      const response = await postToSignup("", { email: address, website });
-      if (response.ok) {
-        setStatus("done");
-        return;
-      }
-      setError(
-        response.status === 400
-          ? "That email address doesn't look complete."
-          : SIGNUP_UNAVAILABLE,
-      );
-    } catch {
-      setError(SIGNUP_OFFLINE);
+    const outcome = await requestConfirmation({ email, website });
+    if (outcome.isOk) {
+      setStatus("sent");
+      return;
     }
+    setError(signupErrorCopy("request", outcome.error));
     setStatus("idle");
   };
 
-  if (status === "done") {
+  if (status === "sent") {
     return (
       <View className="w-full gap-2" accessibilityLiveRegion="polite">
         <Text className="font-ui-semibold text-lg text-ink">
@@ -62,7 +48,7 @@ export function EmailSignup() {
     );
   }
 
-  const sending = status === "sending";
+  const isSending = status === "sending";
   return (
     <View className="w-full gap-3">
       <Text className="font-ui-semibold text-ink">
@@ -93,20 +79,19 @@ export function EmailSignup() {
         />
         <Pressable
           accessibilityRole="button"
-          disabled={sending || !email.trim()}
+          disabled={isSending || !email.trim()}
           onPress={() => void submit()}
           className="min-h-12 justify-center self-start rounded-full bg-tide px-6 disabled:opacity-60"
         >
           <Text className="font-ui-semibold text-on-tide">
-            {sending ? "Signing up…" : "Sign up"}
+            {isSending ? "Signing up…" : "Sign up"}
           </Text>
         </Pressable>
       </View>
-      {error ? (
-        <Text accessibilityLiveRegion="polite" className="text-ink">
-          {error}
-        </Text>
-      ) : null}
+      {/* On the page before any error, so screen readers announce one. */}
+      <View accessibilityLiveRegion="polite">
+        {error ? <Text className="text-ink">{error}</Text> : null}
+      </View>
       <Text className="text-sm leading-5 text-ink-soft">
         We'll only email you about It. Unsubscribe anytime.
       </Text>

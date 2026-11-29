@@ -26,7 +26,9 @@
         "src/**/*.{ios,android,native,web}.{ts,tsx}",
         "metro.config.js",
         // The landing site's routes; app.config.ts makes this the routes folder
-        // when EXPO_PUBLIC_SITE=landing, which knip's Expo plugin doesn't see.
+        // when EXPO_PUBLIC_SITE=landing. Knip's Expo Router plugin takes only
+        // `app/**` and `src/app/**` as entries (knip 6.41.0
+        // `dist/plugins/expo-router/index.js`, checked 2026-11-29).
         "landing/**/*.tsx",
         // Storybook's Vite config aliases `expo-router` to this stub by path.
         ".storybook/expo-router-stub.tsx",

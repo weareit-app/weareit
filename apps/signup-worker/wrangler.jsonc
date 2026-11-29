@@ -1,12 +1,15 @@
-// The signup Worker (README.md). Syntax: wrangler 4.162.0's configuration docs
-// (developers.cloudflare.com/workers/wrangler/configuration).
+// The signup Worker (README.md). Syntax: Wrangler's configuration docs
+// (developers.cloudflare.com/workers/wrangler/configuration, checked
+// 2026-11-29 for wrangler 4.162.0).
 {
   "name": "weareit-signup",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-01",
-  // Served only at https://signup.weareit.app. weareit.app's DNS is on
-  // Cloudflare, so deploying creates the record and certificate; no
-  // workers.dev address.
+  // Served only at https://signup.weareit.app, a Custom Domain: "Cloudflare
+  // will create DNS records and issue necessary certificates on your behalf"
+  // (developers.cloudflare.com/workers/configuration/routing/custom-domains,
+  // checked 2026-11-29). `workers_dev` "enables use of `*.workers.dev`", so
+  // false leaves the Worker no workers.dev address.
   "workers_dev": false,
   "routes": [{ "pattern": "signup.weareit.app", "custom_domain": true }],
   "vars": {

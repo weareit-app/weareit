@@ -6,7 +6,8 @@
   "exports": {
     "./contract": "./src/contract.ts",
     "./client": "./src/client.ts",
-    "./openapi": "./src/openapi.ts"
+    "./openapi": "./src/openapi.ts",
+    "./signup": "./src/signup.ts"
   },
   "dependencies": {
     "@it/domain": "workspace:*",

@@ -1,5 +1,5 @@
-import { Link } from "expo-router";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
+import { HomeLink } from "../src/components/landing/home-link";
 import { Text } from "../src/components/text";
 
 // Any path the landing site doesn't have, including every full-app page.
@@ -13,13 +13,7 @@ export default function NotFoundScreen() {
       >
         There's nothing here yet.
       </Text>
-      <Link href="/" asChild>
-        <Pressable className="min-h-11 justify-center">
-          <Text className="font-ui-semibold text-base text-ink underline">
-            Go to the home page
-          </Text>
-        </Pressable>
-      </Link>
+      <HomeLink />
     </View>
   );
 }

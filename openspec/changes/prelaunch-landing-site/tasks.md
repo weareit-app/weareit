@@ -10,6 +10,8 @@
 
 - [x] 1.6 Double opt-in: signed confirmation links, the `/confirm` page, and "Check your email"
 
+- [x] 1.7 Review fixes: shared signup schemas and error codes (`@it/api-contract/signup`), Zod at the Worker's boundary, the link token after `#`, `robots.txt`, a 44-point theme switch, stories, and component tests
+
 - [x] 1.3 About page with draft copy, and the landing not-found page
 
 - [x] 1.4 `noindex, nofollow` on every full-app build
@@ -20,7 +22,7 @@
 
 - [ ] 2.2 Verify weareit.app in Resend, set up and deploy the signup Worker (`apps/signup-worker/README.md`), put its URL in the Render site's `EXPO_PUBLIC_SIGNUP_URL`, and check one real signup and confirmation lands in the Resend segment
 
-- [ ] 2.3 Render static site for `weareit.app`: build `pnpm --filter @it/app build:landing`, publish `apps/app/dist`, set `EXPO_PUBLIC_SITE=landing`
+- [ ] 2.3 Render static site for `weareit.app`: build `pnpm --filter @it/app build:landing`, publish `apps/app/dist`, set `EXPO_PUBLIC_SITE=landing`; check `/about` loads and an unknown address answers with the not-found page and a 404, and add a rewrite or 404 setting if not
 
 - [ ] 2.4 Mention the Resend list on the privacy page when that page ships
 
