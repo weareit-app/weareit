@@ -20,14 +20,25 @@ export class InvalidWorkerEnvError extends Error {
   }
 }
 
-export function parseWorkerEnv(env: unknown): SignupConfig {
+// The handler's config, and the Resend key, which only the Resend client sees.
+export interface WorkerSettings {
+  signup: SignupConfig;
+  // A full-access key: Resend's "sending access" keys "can only send emails"
+  // (resend.com/docs/api-reference/api-keys/create-api-key, checked
+  // 2026-11-29), and confirming adds a contact.
+  resendApiKey: string;
+}
+
+export function parseWorkerEnv(env: unknown): WorkerSettings {
   const result = workerEnvSchema.safeParse(env);
   if (!result.success) throw new InvalidWorkerEnvError(result.error);
   return {
+    signup: {
+      resendSegmentId: result.data.RESEND_SEGMENT_ID,
+      signingKey: result.data.SIGNUP_SIGNING_KEY,
+      allowedOrigin: result.data.ALLOWED_ORIGIN,
+      fromAddress: result.data.FROM_ADDRESS,
+    },
     resendApiKey: result.data.RESEND_API_KEY,
-    resendSegmentId: result.data.RESEND_SEGMENT_ID,
-    signingKey: result.data.SIGNUP_SIGNING_KEY,
-    allowedOrigin: result.data.ALLOWED_ORIGIN,
-    fromAddress: result.data.FROM_ADDRESS,
   };
 }

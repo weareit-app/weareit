@@ -9,6 +9,8 @@ export const signupPaths = {
   requestConfirmation: "/",
   confirm: "/confirm",
 } as const;
+// The two steps of a signup, named as in `signupPaths`.
+export type SignupStep = keyof typeof signupPaths;
 
 // Resend accepts up to 320 characters (resend.com/docs/api-reference/
 // contacts/create-contact, checked 2026-11-29).
@@ -23,10 +25,10 @@ export type RequestConfirmationInput = z.input<
   typeof requestConfirmationSchema
 >;
 
-export const confirmSignupSchema = z.object({
+export const confirmSignupRequestSchema = z.object({
   token: z.string().min(1),
 });
-export type ConfirmSignup = z.infer<typeof confirmSignupSchema>;
+export type ConfirmSignupRequest = z.infer<typeof confirmSignupRequestSchema>;
 
 // What can go wrong, by what happened; the app writes the words people see.
 const signupErrorCodes = [

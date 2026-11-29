@@ -12,6 +12,12 @@
   // false leaves the Worker no workers.dev address.
   "workers_dev": false,
   "routes": [{ "pattern": "signup.weareit.app", "custom_domain": true }],
+  // Workers Logs, where `resend_request_failed` lines land: a Worker writes
+  // there only with this setting, and the Free plan includes it
+  // (developers.cloudflare.com/workers/observability/logs/workers-logs,
+  // checked 2026-11-29). In the dashboard: Workers & Pages, the Worker, then
+  // Observability.
+  "observability": { "enabled": true },
   "vars": {
     "ALLOWED_ORIGIN": "https://weareit.app",
     // On weareit.app, which must be verified in Resend to send.

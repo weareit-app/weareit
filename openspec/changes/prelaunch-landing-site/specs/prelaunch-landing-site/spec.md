@@ -41,7 +41,7 @@ An address SHALL join the list only after its owner presses "Confirm my email" o
 - **THEN** nothing joins the list and the page says "That link didn't work." with a way back to sign up
 
 ### Requirement: Search engines
-Home and About SHALL be indexable, with a title and a description; the landing site's `robots.txt` SHALL ask search engines to skip `/confirm`. Every full-app web export SHALL ask search engines not to index or follow it until launch.
+Home and About SHALL be indexable, each with its own title and description; the confirm and not-found pages SHALL carry `noindex`, and the landing site's `robots.txt` SHALL ask search engines to skip `/confirm`. Every full-app web export SHALL ask search engines not to index or follow it until launch.
 
 #### Scenario: Full-app preview
 - **WHEN** a crawler loads any page of a full-app build
@@ -62,8 +62,19 @@ The site SHALL NOT describe anything as available to try; About SHALL say nothin
 - **THEN** it says nothing is ready to try yet
 
 ### Requirement: Accessibility
-The email field SHALL have a label, errors SHALL be announced politely to screen readers from a live region already on the page, every control SHALL be reachable by keyboard with a target at least 44 points tall (links inside running text excepted, as WCAG 2.2's target-size rule allows), meaning SHALL never rest on colour alone, and the living mark SHALL hold still under reduced motion.
+The email field SHALL have a label, every control SHALL be reachable by keyboard with a target at least 44 points tall (links inside running text excepted, as WCAG 2.2's target-size rule allows), meaning SHALL never rest on color alone, and the living mark SHALL hold still under reduced motion.
+
+#### Scenario: Keyboard
+- **WHEN** a keyboard user tabs through Home
+- **THEN** they reach the About link, the theme switch, the email field, and Sign up, each with a target at least 44 points tall
+
+### Requirement: Announcements
+Errors and results ("Check your email.", "You're on the list.", "That link didn't work.") SHALL be announced politely to screen readers from a live region already on the page, and focus SHALL move to a result that replaces the control that had it.
 
 #### Scenario: Screen reader
 - **WHEN** a screen-reader user submits an incomplete address
 - **THEN** the error is announced
+
+#### Scenario: Result replaces the button
+- **WHEN** someone presses "Confirm my email" and the confirmation goes through
+- **THEN** "You're on the list." is announced and has focus

@@ -1,75 +1,56 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import type { SignupOutcome } from "../../landing/signup-client";
 import { signupErrorCopy } from "../../landing/signup-error-copy";
+import { signupLabels } from "../../landing/signup-labels";
 import { EmailSignup } from "./email-signup";
 
-jest.mock("../../env", () => ({
-  appEnv: { signupUrl: "https://signup.weareit.app/" },
-}));
-
-// Each test installs a fake fetch answering with this status and body.
-function respond(status: number, body: unknown) {
-  const fetch = jest.fn((_url: URL, _init: RequestInit) =>
-    Promise.resolve({
-      ok: status >= 200 && status < 300,
-      status,
-      json: () => Promise.resolve(body),
-    }),
-  );
-  globalThis.fetch = fetch as unknown as typeof globalThis.fetch;
-  return fetch;
+function answering(outcome: SignupOutcome) {
+  return jest.fn(() => Promise.resolve(outcome));
 }
 
-async function signUp(address: string) {
-  await render(<EmailSignup />);
+async function signUp(
+  address: string,
+  requestConfirmation: ReturnType<typeof answering>,
+) {
+  await render(<EmailSignup requestConfirmation={requestConfirmation} />);
   await fireEvent.changeText(screen.getByLabelText("Email address"), address);
-  await fireEvent.press(screen.getByRole("button"));
+  await fireEvent.press(screen.getByText(signupLabels.signUp));
 }
-
-afterEach(() => jest.restoreAllMocks());
 
 describe("EmailSignup", () => {
   it("catches an incomplete address without sending it", async () => {
-    const fetch = respond(200, { ok: true });
-    await signUp("maya@");
-
-    expect(
-      await screen.findByText(signupErrorCopy("request", "EMAIL_INVALID")),
-    ).toBeTruthy();
-    expect(fetch).not.toHaveBeenCalled();
-  });
-
-  it("sends the address and asks the person to check their email", async () => {
-    const fetch = respond(200, { ok: true });
-    await signUp("maya@example.com");
-
-    expect(await screen.findByText("Check your email.")).toBeTruthy();
-    const [url, init] = fetch.mock.calls[0] ?? [];
-    expect(String(url)).toBe("https://signup.weareit.app/");
-    expect(JSON.parse(typeof init?.body === "string" ? init.body : "")).toEqual(
-      {
-        email: "maya@example.com",
-        website: "",
-      },
-    );
-  });
-
-  it("says no email was sent when the list is unavailable", async () => {
-    respond(502, { error: "EMAIL_LIST_UNAVAILABLE" });
-    await signUp("maya@example.com");
+    const requestConfirmation = answering({ isOk: true });
+    await signUp("maya@", requestConfirmation);
 
     expect(
       await screen.findByText(
-        signupErrorCopy("request", "EMAIL_LIST_UNAVAILABLE"),
+        signupErrorCopy("requestConfirmation", "EMAIL_INVALID"),
       ),
     ).toBeTruthy();
+    expect(requestConfirmation).not.toHaveBeenCalled();
   });
 
-  it("says no email was sent when the Worker can't be reached", async () => {
-    globalThis.fetch = jest.fn(() => Promise.reject(new TypeError("offline")));
-    await signUp("maya@example.com");
+  it("sends the address and asks the person to check their email", async () => {
+    const requestConfirmation = answering({ isOk: true });
+    await signUp("maya@example.com", requestConfirmation);
+
+    expect(await screen.findByText("Check your email.")).toBeTruthy();
+    expect(requestConfirmation).toHaveBeenCalledWith({
+      email: "maya@example.com",
+      website: "",
+    });
+  });
+
+  it("says what didn't happen when a request fails", async () => {
+    await signUp(
+      "maya@example.com",
+      answering({ isOk: false, error: "EMAIL_LIST_UNAVAILABLE" }),
+    );
 
     expect(
-      await screen.findByText(signupErrorCopy("request", "OFFLINE")),
+      await screen.findByText(
+        signupErrorCopy("requestConfirmation", "EMAIL_LIST_UNAVAILABLE"),
+      ),
     ).toBeTruthy();
   });
 });

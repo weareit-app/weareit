@@ -17,7 +17,7 @@ What people see:
 Behind the scenes:
 
 - One build setting, `EXPO_PUBLIC_SITE=landing`, builds the site from `apps/app/landing/` instead of `apps/app/app/`. The export holds only those pages, in its HTML and its JavaScript, so no other page can be opened or crawled.
-- Every full-app web export tells search engines not to index it (`noindex, nofollow`, in the page shell `apps/app/app/+html.tsx`) until launch. The landing export's `robots.txt` asks them to skip `/confirm`.
+- Every full-app web export tells search engines not to index it (`noindex, nofollow`, in the page shell `apps/app/app/+html.tsx`) until launch. The landing build's last step (`scripts/finish-landing-export.mts`) gives About its own title and description, puts `noindex` on the confirm and not-found pages, and writes a `robots.txt` that asks search engines to skip `/confirm`.
 
 Out of scope:
 
@@ -40,6 +40,7 @@ Must leave room for:
 
 - App: `apps/app/landing/` routes; landing components in `src/components/landing/` and the signup client in `src/landing/`; two public variables (`EXPO_PUBLIC_SITE`, `EXPO_PUBLIC_SIGNUP_URL`); `noindex` in the full app's page shell; `web:landing` and `build:landing` scripts.
 - Contract: `@it/api-contract/signup`, the request schemas and error codes the app and the Worker share.
+- Shared UI: the theme switch becomes one 44-point control with a drawn track and thumb, everywhere it appears, the full app and iOS included, not just the landing site.
 - Hosting: a Render static site built with `pnpm --filter @it/app build:landing` serves `weareit.app` until launch.
 - Services: a Resend contact segment (Resend's free marketing plan holds 1,000 contacts, and the free transactional plan sends 100 emails a day; resend.com/pricing, checked 2026-11-29), and a Cloudflare Worker on the free plan (`apps/signup-worker`), deployed with a pinned `wrangler` through `pnpm dlx`.
 

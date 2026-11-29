@@ -1,11 +1,19 @@
 import type { Meta, StoryObj } from "@storybook/react-native-web-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, fn, userEvent, within } from "storybook/test";
+import type { SignupOutcome } from "../../landing/signup-client";
 import { signupErrorCopy } from "../../landing/signup-error-copy";
+import { signupLabels } from "../../landing/signup-labels";
 import { EmailSignup } from "./email-signup";
 
-// Stories don't call the signup Worker, so only the states before sending.
+// Stories pass a fake `requestConfirmation` instead of calling the signup
+// Worker. The address is placeholder data, not UI copy.
 const meta = {
   component: EmailSignup,
+  args: {
+    requestConfirmation: fn(
+      (): Promise<SignupOutcome> => Promise.resolve({ isOk: true }),
+    ),
+  },
 } satisfies Meta<typeof EmailSignup>;
 
 export default meta;
@@ -18,9 +26,23 @@ export const IncompleteAddress: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.type(canvas.getByLabelText("Email address"), "maya@");
-    await userEvent.click(canvas.getByRole("button"));
+    await userEvent.click(canvas.getByText(signupLabels.signUp));
     await expect(
-      await canvas.findByText(signupErrorCopy("request", "EMAIL_INVALID")),
+      await canvas.findByText(
+        signupErrorCopy("requestConfirmation", "EMAIL_INVALID"),
+      ),
     ).toBeVisible();
+  },
+};
+
+export const Sent: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.type(
+      canvas.getByLabelText("Email address"),
+      "maya@example.com",
+    );
+    await userEvent.click(canvas.getByText(signupLabels.signUp));
+    await expect(await canvas.findByText("Check your email.")).toBeVisible();
   },
 };

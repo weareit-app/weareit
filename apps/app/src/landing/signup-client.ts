@@ -1,5 +1,5 @@
 import {
-  type ConfirmSignup,
+  type ConfirmSignupRequest,
   type RequestConfirmationInput,
   type SignupErrorCode,
   signupErrorSchema,
@@ -11,9 +11,10 @@ import { appEnv } from "../env";
 // Each resolves to an outcome rather than throwing, so a screen maps one code
 // to its words (`signup-error-copy.ts`).
 
+export type SignupFailure = SignupErrorCode | "OFFLINE";
 export type SignupOutcome =
   | { isOk: true }
-  | { isOk: false; error: SignupErrorCode | "OFFLINE" };
+  | { isOk: false; error: SignupFailure };
 
 export function isSignupAvailable() {
   return appEnv.signupUrl !== null;
@@ -23,7 +24,7 @@ export function requestConfirmation(body: RequestConfirmationInput) {
   return post(signupPaths.requestConfirmation, body);
 }
 
-export function confirmSignup(body: ConfirmSignup) {
+export function confirmSignup(body: ConfirmSignupRequest) {
   return post(signupPaths.confirm, body);
 }
 

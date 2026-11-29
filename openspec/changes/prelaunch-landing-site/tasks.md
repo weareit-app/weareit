@@ -12,6 +12,8 @@
 
 - [x] 1.7 Review fixes: shared signup schemas and error codes (`@it/api-contract/signup`), Zod at the Worker's boundary, the link token after `#`, `robots.txt`, a 44-point theme switch, stories, and component tests
 
+- [x] 1.8 Second review fixes: Resend calls behind one client in the Worker, the signup actions passed to the landing components as props (so stories don't read the environment), one live region per form with focus moved to results, per-page titles and `noindex` at export, and the oRPC exception recorded
+
 - [x] 1.3 About page with draft copy, and the landing not-found page
 
 - [x] 1.4 `noindex, nofollow` on every full-app build
@@ -22,9 +24,9 @@
 
 - [ ] 2.2 Verify weareit.app in Resend, set up and deploy the signup Worker (`apps/signup-worker/README.md`), put its URL in the Render site's `EXPO_PUBLIC_SIGNUP_URL`, and check one real signup and confirmation lands in the Resend segment
 
-- [ ] 2.3 Render static site for `weareit.app`: build `pnpm --filter @it/app build:landing`, publish `apps/app/dist`, set `EXPO_PUBLIC_SITE=landing`; check `/about` loads and an unknown address answers with the not-found page and a 404, and add a rewrite or 404 setting if not
+- [ ] 2.3 Render static site for `weareit.app`: build `pnpm --filter @it/app build:landing`, publish `apps/app/dist`, set `EXPO_PUBLIC_SITE=landing`, `EXPO_PUBLIC_SIGNUP_URL=https://signup.weareit.app/`, and `EXPO_PUBLIC_API_URL` (the landing site never calls the API, but every build checks the variable is a URL); check `/about` loads and an unknown address answers with the not-found page and a 404, and add a rewrite or 404 setting if not
 
-- [ ] 2.4 Mention the Resend list on the privacy page when that page ships
+- [ ] 2.4 Mention the Resend list on the privacy page when that page ships, including that Resend keeps each email it sends, the confirmation email with its address and link among them, for 30 days, whether or not anyone confirms (`docs/architecture/decisions.md`, Hosting, email and deploys)
 
 ## 3. At launch
 

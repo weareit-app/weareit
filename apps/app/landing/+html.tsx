@@ -1,18 +1,17 @@
 import type { PropsWithChildren } from "react";
+import { landingHead } from "../src/landing/landing-head";
 import { HtmlShell } from "../src/web/html-shell";
 
-// The landing site's pages are public: a title and a description for search
-// results.
+// The landing site's page shell, with Home's title and description; the
+// landing build sets About's and keeps search engines off the rest
+// (scripts/finish-landing-export.mts).
 export default function Root({ children }: PropsWithChildren) {
   return (
     <HtmlShell
       head={
         <>
-          <title>We Are It: It can be better.</title>
-          <meta
-            name="description"
-            content="An app, still being built, for finding what could be better in your life and the world around you, and real ways to get there."
-          />
+          <title>{landingHead.home.title}</title>
+          <meta name="description" content={landingHead.home.description} />
         </>
       }
     >

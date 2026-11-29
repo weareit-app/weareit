@@ -1,6 +1,9 @@
 // Signed confirmation links, so double opt-in needs no storage: the link
-// carries the address and an expiry, and an HMAC-SHA256 signature (Web Crypto,
-// built into Workers and Node) shows the Worker made it.
+// carries the address and an expiry, and an HMAC-SHA256 signature shows the
+// Worker made it. Web Crypto's `crypto.subtle` is a global in Workers
+// (developers.cloudflare.com/workers/runtime-apis/web-crypto, HMAC sign and
+// verify supported) and in Node, where the tests run
+// (nodejs.org/api/webcrypto.html), both checked 2026-11-29.
 //
 // Token: base64url(JSON {email, expires}) "." base64url(signature).
 
@@ -43,7 +46,6 @@ export async function verifyConfirmToken(
   if (!payload || !signature || extra !== undefined) return null;
   const signatureBytes = fromBase64Url(signature);
   if (!signatureBytes) return null;
-  // `verify` compares in constant time.
   const isSignedByUs = await crypto.subtle.verify(
     "HMAC",
     await importKey(signingKey),

@@ -10,13 +10,15 @@ const bindings = {
 };
 
 describe("parseWorkerEnv", () => {
-  it("maps the bindings to the handler's config", () => {
+  it("maps the bindings to the handler's config and the Resend key", () => {
     expect(parseWorkerEnv(bindings)).toEqual({
+      signup: {
+        resendSegmentId: "segment-landing",
+        signingKey: "a-signing-key-of-at-least-thirty-two-chars",
+        allowedOrigin: "https://weareit.app",
+        fromAddress: "We Are It <hello@weareit.app>",
+      },
       resendApiKey: "re_test_key",
-      resendSegmentId: "segment-landing",
-      signingKey: "a-signing-key-of-at-least-thirty-two-chars",
-      allowedOrigin: "https://weareit.app",
-      fromAddress: "We Are It <hello@weareit.app>",
     });
   });
 

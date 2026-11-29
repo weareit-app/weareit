@@ -2,9 +2,9 @@ import type { Log } from "@it/log/log";
 import { describe, expect, it, vi } from "vitest";
 import { signConfirmToken } from "./confirm-token";
 import { handleRequest, type SignupConfig } from "./handle-request";
+import { createResendClient } from "./resend-client";
 
 const config: SignupConfig = {
-  resendApiKey: "re_test_key",
   resendSegmentId: "segment-landing",
   signingKey: "test-signing-key",
   allowedOrigin: "https://weareit.app",
@@ -37,8 +37,9 @@ function run(
   resend: typeof fetch,
   { at = now, log = fakeLog() }: { at?: number; log?: Log } = {},
 ) {
+  // The real Resend client over a fake fetch, so the tests see Resend's URLs.
   return handleRequest(request, config, {
-    fetchResend: resend,
+    resend: createResendClient("re_test_key", resend),
     now: () => at,
     log,
   });

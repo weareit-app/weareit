@@ -1,5 +1,5 @@
 import {
-  confirmSignupSchema,
+  confirmSignupRequestSchema,
   requestConfirmationSchema,
   type SignupErrorCode,
   signupPaths,
@@ -7,6 +7,7 @@ import {
 import type { Log } from "@it/log/log";
 import { confirmEmail } from "./confirm-email";
 import { signConfirmToken, verifyConfirmToken } from "./confirm-token";
+import type { ResendClient, ResendResult } from "./resend-client";
 
 // Double opt-in for the landing site's email list, kept in Resend. Resend's
 // API needs a secret key, so the static landing page can't call it; this
@@ -16,10 +17,6 @@ import { signConfirmToken, verifyConfirmToken } from "./confirm-token";
 // shapes: `@it/api-contract/signup`.
 
 export interface SignupConfig {
-  // A full-access Resend key: Resend's "sending access" keys "can only send
-  // emails" (resend.com/docs/api-reference/api-keys/create-api-key, checked
-  // 2026-11-29), and confirming adds a contact.
-  resendApiKey: string;
   // The segment confirmed addresses join, so a broadcast can reach them.
   resendSegmentId: string;
   // Signs confirmation links; a long random secret.
@@ -32,7 +29,7 @@ export interface SignupConfig {
 }
 
 export interface SignupDeps {
-  fetchResend: typeof fetch;
+  resend: ResendClient;
   // Milliseconds since the epoch.
   now: () => number;
   log: Log;
@@ -47,7 +44,6 @@ interface RequestContext {
 
 type ResendOperation = "send_confirmation_email" | "add_contact";
 
-const RESEND_API = "https://api.resend.com";
 const linkLifetimeMs = 7 * 24 * 60 * 60 * 1000;
 
 export async function handleRequest(
@@ -106,64 +102,46 @@ async function requestConfirmation(body: unknown, context: RequestContext) {
   // The token goes after `#`, which browsers don't send to a server, so the
   // address stays out of the static host's request logs.
   const confirmUrl = `${config.allowedOrigin}/confirm#t=${encodeURIComponent(token)}`;
-  const response = await callResend(context, "/emails", {
+  const sent = await deps.resend.sendEmail({
     from: config.fromAddress,
-    to: [email],
+    to: email,
     ...confirmEmail(confirmUrl),
   });
-  if (!response.ok) {
-    return resendFailed(context, "send_confirmation_email", response.status);
-  }
+  if (!sent.isOk) return resendFailed(context, "send_confirmation_email", sent);
   return success(corsHeaders);
 }
 
 async function confirm(body: unknown, context: RequestContext) {
   const { config, deps, corsHeaders } = context;
-  const parsed = confirmSignupSchema.safeParse(body);
+  const parsed = confirmSignupRequestSchema.safeParse(body);
   const email = parsed.success
     ? await verifyConfirmToken(parsed.data.token, deps.now(), config.signingKey)
     : null;
   if (!email) return failure(400, "CONFIRM_LINK_INVALID", corsHeaders);
 
-  const created = await callResend(context, "/contacts", {
+  const created = await deps.resend.createContactInSegment(
     email,
-    segments: [{ id: config.resendSegmentId }],
-  });
-  if (created.ok) return success(corsHeaders);
+    config.resendSegmentId,
+  );
+  if (created.isOk) return success(corsHeaders);
 
   // Resend's docs don't say what creating an existing contact does (checked
   // 2026-11-29), so a failed create falls back to adding that contact to the
-  // segment (resend.com/docs/api-reference/contacts/add-contact-to-segment).
-  // A contact who unsubscribed stays unsubscribed, and Resend sends them no
+  // segment. A contact who unsubscribed stays unsubscribed, and Resend sends them no
   // broadcasts (resend.com/docs/dashboard/contacts/managing-unsubscribe-list,
   // checked 2026-11-29), so pressing an old link can't sign them back up.
-  const added = await callResend(
-    context,
-    `/contacts/${encodeURIComponent(email)}/segments/${encodeURIComponent(config.resendSegmentId)}`,
+  const added = await deps.resend.addContactToSegment(
+    email,
+    config.resendSegmentId,
   );
-  if (added.ok) return success(corsHeaders);
-  return resendFailed(context, "add_contact", added.status);
-}
-
-function callResend(
-  { config, deps }: RequestContext,
-  path: string,
-  body?: Record<string, unknown>,
-) {
-  return deps.fetchResend(`${RESEND_API}${path}`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${config.resendApiKey}`,
-      "Content-Type": "application/json",
-    },
-    ...(body ? { body: JSON.stringify(body) } : {}),
-  });
+  if (added.isOk) return success(corsHeaders);
+  return resendFailed(context, "add_contact", added);
 }
 
 function resendFailed(
   { deps, corsHeaders }: RequestContext,
   operation: ResendOperation,
-  status: number,
+  { status }: ResendResult,
 ) {
   // The operation and status only: the address stays out of the logs.
   deps.log.error("resend_request_failed", { operation, status });
