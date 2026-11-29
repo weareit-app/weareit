@@ -1,0 +1,53 @@
+# Spec Delta
+
+## Purpose
+
+The public site before launch: a landing page with an email signup and an About page, built so that no other page exists in it.
+
+## ADDED Requirements
+
+### Requirement: Only the landing pages exist
+A landing build SHALL contain only the Home, About, and not-found pages. Every other address SHALL return the not-found page with a 404 status, and no other page's content SHALL be in the build's HTML or JavaScript.
+
+#### Scenario: An app address
+- **WHEN** someone opens `/onboarding/world` on the landing site
+- **THEN** they see "There's nothing here yet." with a link home, and the response is a 404
+
+### Requirement: Email signup
+Home SHALL offer an email field that sends the address to the configured Buttondown list, and SHALL say before sending what we'll email, that the address goes only to Buttondown, and that every email can be unsubscribed from. An address that is clearly incomplete SHALL get a plain error without leaving the page. Without a configured list, the field SHALL not be shown.
+
+#### Scenario: Incomplete address
+- **WHEN** someone enters "josh@" and presses Sign up
+- **THEN** they see "That email address doesn't look complete." and stay on the page
+
+#### Scenario: Valid address
+- **WHEN** someone enters a complete address and presses Sign up
+- **THEN** the browser posts it to Buttondown's form and shows Buttondown's response
+
+### Requirement: Search engines
+The landing site's pages SHALL be indexable, with a title and a description. Every full-app build SHALL ask search engines not to index or follow it until launch.
+
+#### Scenario: Full-app preview
+- **WHEN** a crawler loads any page of a full-app build
+- **THEN** the page carries `<meta name="robots" content="noindex, nofollow">`
+
+### Requirement: Privacy
+The landing site SHALL store nothing on the device beyond the light or dark choice, SHALL make no request to It's API, and SHALL measure no visits. The only personal data it sends is the email address a person submits, and only to Buttondown.
+
+#### Scenario: Visit without signing up
+- **WHEN** someone reads Home and About and leaves
+- **THEN** no request carrying anything about them has gone to It or to Buttondown
+
+### Requirement: Honest status
+The site SHALL NOT describe anything as available to try; About SHALL say nothing is ready yet. No subscriber counts or other social proof SHALL be shown.
+
+#### Scenario: About page
+- **WHEN** someone reads About
+- **THEN** it says nothing is ready to try yet
+
+### Requirement: Accessibility
+The email field SHALL have a label, the error SHALL be announced politely to screen readers, every control SHALL be reachable by keyboard with a target at least 44 points tall, and the living mark SHALL hold still under reduced motion.
+
+#### Scenario: Screen reader
+- **WHEN** a screen-reader user submits an incomplete address
+- **THEN** the error is announced

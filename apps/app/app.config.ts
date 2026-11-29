@@ -7,7 +7,7 @@
 import "tsx/cjs";
 import type { ExpoConfig } from "expo/config";
 import "./load-env-files";
-import "./src/env";
+import { appEnv } from "./src/env";
 
 const config: ExpoConfig = {
   name: "We Are It",
@@ -24,6 +24,12 @@ const config: ExpoConfig = {
     [
       "expo-router",
       {
+        // The pre-launch landing site builds from its own routes folder, so
+        // its export holds no other page, in its HTML or its JavaScript.
+        root: appEnv.site === "landing" ? "landing" : "app",
+        // Expo Router's `/_sitemap` page lists every route; the landing site
+        // has two.
+        sitemap: appEnv.site !== "landing",
         asyncRoutes: {
           web: "production",
           default: false,

@@ -25,6 +25,9 @@
         // `nativewind-env.d.ts` into the folder knip runs from; it is off below.
         "src/**/*.{ios,android,native,web}.{ts,tsx}",
         "metro.config.js",
+        // The landing site's routes; app.config.ts makes this the routes folder
+        // when EXPO_PUBLIC_SITE=landing, which knip's Expo plugin doesn't see.
+        "landing/**/*.tsx",
         // Storybook's Vite config aliases `expo-router` to this stub by path.
         ".storybook/expo-router-stub.tsx",
         // The Jest config names its Babel plugin by path.

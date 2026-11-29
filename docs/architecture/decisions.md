@@ -141,6 +141,7 @@ Decided 2026-10-19 by the founder (ticket "Pick hosting, email provider and depl
 - **Database:** Neon in `aws-us-east-1`, starting on the Free plan.
 - **Email:** Resend over SMTP behind the `sendEmail` boundary, starting on the Free plan; Postmark is the upgrade if volume or deliverability needs it. Resend keeps email data, including sign-in codes, for 30 days, and the privacy page says so.
 - **Deploys:** master deploys to production only after CI passes; pull requests get previews of the static web build only; no staging; database migrations run before each API deploy; rollback is a redeploy of an earlier deploy.
+- **Before launch** (founder, 2026-11-29): `weareit.app` serves a landing-only build (`EXPO_PUBLIC_SITE=landing`, routes in `apps/app/landing/`), so no other page is in it. The email signup posts to a Buttondown list on its free plan, not to It's API. Every full-app build carries `noindex, nofollow` until launch. Change: `openspec/changes/prelaunch-landing-site`.
 - **CI:** GitHub Actions on standard `ubuntu-latest` runners, which are free for public repositories. Two jobs must pass before master deploys: `check` (typecheck, lint, Vitest, jest-expo) and `e2e` (Playwright web tests). Runner costs and action pins: `docs/architecture/dependency-policy.md`.
 
 ## Component review

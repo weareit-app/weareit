@@ -21,6 +21,8 @@ describe("apps/app/.env.example", () => {
         EXPO_PUBLIC_API_URL: example.EXPO_PUBLIC_API_URL,
         EXPO_PUBLIC_REVENUECAT_IOS_API_KEY:
           example.EXPO_PUBLIC_REVENUECAT_IOS_API_KEY,
+        EXPO_PUBLIC_SITE: example.EXPO_PUBLIC_SITE,
+        EXPO_PUBLIC_SIGNUP_FORM_URL: example.EXPO_PUBLIC_SIGNUP_FORM_URL,
       }),
     ).not.toThrow();
   });

@@ -163,6 +163,7 @@
     {
       "includes": [
         "apps/app/app/**",
+        "apps/app/landing/**",
         "**/*.stories.tsx",
         "apps/app/.storybook/**",
         "**/*.config.*"
