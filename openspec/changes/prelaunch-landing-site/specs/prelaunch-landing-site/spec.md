@@ -14,7 +14,7 @@ A landing build SHALL contain only the Home, About, and not-found pages. Every o
 - **THEN** they see "There's nothing here yet." with a link home, and the response is a 404
 
 ### Requirement: Email signup
-Home SHALL offer an email field that sends the address to the configured Buttondown list, and SHALL say before sending what we'll email, that the address goes only to Buttondown, and that every email can be unsubscribed from. An address that is clearly incomplete SHALL get a plain error without leaving the page. Without a configured list, the field SHALL not be shown.
+Home SHALL offer an email field that sends the address to the configured Buttondown list, and SHALL say before sending what we'll email and that people can unsubscribe anytime. An address that is clearly incomplete SHALL get a plain error without leaving the page. Without a configured list, the field SHALL not be shown.
 
 #### Scenario: Incomplete address
 - **WHEN** someone enters "josh@" and presses Sign up

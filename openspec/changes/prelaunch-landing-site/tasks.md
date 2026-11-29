@@ -12,7 +12,7 @@
 
 ## 2. Before going live
 
-- [ ] 2.1 Founder rewrites and approves the About copy, including the paragraph about themself
+- [x] 2.1 Founder rewrites and approves the About copy, including the paragraph about themself
 
 - [ ] 2.2 Create the Buttondown list; copy the embed-subscribe form URL from its embedding settings into the Render site's `EXPO_PUBLIC_SIGNUP_FORM_URL`; confirm the email field name is `email` with one real signup
 

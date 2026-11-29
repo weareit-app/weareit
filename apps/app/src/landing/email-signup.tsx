@@ -61,10 +61,7 @@ export function EmailSignup() {
         </Text>
       ) : null}
       <Text className="text-sm leading-5 text-ink-soft">
-        We'll write when there's something to try, and now and then about how
-        it's going. Your email address goes to Buttondown, the service that
-        keeps the list for us, and nowhere else. Every email has a link to
-        unsubscribe.
+        We'll only email you about It. Unsubscribe anytime.
       </Text>
     </View>
   );

@@ -8,8 +8,8 @@ The founder wants something public at `weareit.app` before the app is ready: the
 
 What people see:
 
-- **Home (`/`)**: the living We Are It mark, the title "It can be better.", and an email field: "Get an email when It opens". Under it, one plain paragraph says what we'll send, that the address goes to Buttondown and nowhere else, and that every email can be unsubscribed from. Pressing Sign up hands the address to Buttondown's own page, which confirms it.
-- **About (`/about`)**: what we're building, where things stand, and a few sentences about the founder, with the contact address. Draft copy; the founder rewrites and approves it.
+- **Home (`/`)**: the living We Are It mark, the title "It can be better.", and an email field: "Get an email when It opens". Under it, one short note says we'll only email about It and that people can unsubscribe anytime. Pressing Sign up hands the address to Buttondown's own page, which confirms it.
+- **About (`/about`)**: what we're building, where things stand, and who's building it, in the founder's words.
 - **Corner**: a link between Home and About, and the theme switch. No site menu, footer, or sign-in.
 - **Any other address** shows "There's nothing here yet." with a link home, and a 404 status.
 
@@ -42,5 +42,5 @@ Must leave room for:
 
 ## Open questions
 
-- The About page's paragraph about the founder (founder writes it).
+- Where the site names Buttondown as the list's keeper (the signup note no longer does; the privacy page will).
 - Whether the full app's pull-request previews should also sit behind a password, beyond `noindex`.

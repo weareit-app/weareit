@@ -42,7 +42,10 @@ const config: ExpoConfig = {
     "expo-status-bar",
   ],
   experiments: {
-    typedRoutes: true,
+    // Typed routes describe one routes folder in one generated file
+    // (`.expo/types`). The landing build leaves it alone, so starting it never
+    // swaps in the landing site's routes and breaks the app's typecheck.
+    typedRoutes: appEnv.site !== "landing",
   },
   ios: {
     bundleIdentifier: "app.weareit",
