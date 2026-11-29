@@ -12,13 +12,13 @@ export default function LandingScreen() {
       contentContainerStyle={{ flexGrow: 1 }}
       contentInsetAdjustmentBehavior="automatic"
     >
-      <View className="mx-auto w-full max-w-xl flex-1 items-center justify-center gap-10 px-5 py-20">
-        <View className="items-center gap-8">
+      <View className="mx-auto w-full max-w-xl flex-1 items-center justify-center gap-20 px-5 py-20">
+        <View className="items-center gap-12">
           <BrandMark living maxWidth={200} maxHeight={142} />
           <Text
             accessibilityRole="header"
             aria-level={1}
-            className="text-center font-display text-[52px] leading-[56px] tracking-tight text-ink md:text-[72px] md:leading-[76px]"
+            className="text-center font-display text-[46px] leading-[50px] tracking-tight text-ink md:text-[62px] md:leading-[66px]"
           >
             It can be better.
           </Text>

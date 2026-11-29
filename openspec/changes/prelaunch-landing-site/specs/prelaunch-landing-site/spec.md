@@ -14,11 +14,11 @@ A landing build SHALL contain only the Home, About, and not-found pages. Every o
 - **THEN** they see "There's nothing here yet." with a link home, and the response is a 404
 
 ### Requirement: Email signup
-Home SHALL offer an email field that sends the address to the configured signup Worker, which adds it to the Resend list, and SHALL say before sending what we'll email and that people can unsubscribe anytime. An address that is clearly incomplete SHALL get a plain error without leaving the page. Without a configured list, the field SHALL not be shown.
+Home SHALL offer an email field that sends the address to the configured signup Worker, and SHALL say before sending what we'll email and that people can unsubscribe anytime. An address that is clearly incomplete SHALL get a plain error without leaving the page. Without a configured list, the field SHALL not be shown.
 
 #### Scenario: Bots
 - **WHEN** a request fills the hidden field people never see
-- **THEN** the Worker answers as if it worked and adds nothing to the list
+- **THEN** the Worker answers as if it worked and sends nothing
 
 #### Scenario: Incomplete address
 - **WHEN** someone enters "josh@" and presses Sign up
@@ -26,7 +26,19 @@ Home SHALL offer an email field that sends the address to the configured signup 
 
 #### Scenario: Valid address
 - **WHEN** someone enters a complete address and presses Sign up
-- **THEN** the page sends it to the signup Worker, stays put, and says "Thanks. We'll be in touch."
+- **THEN** the page sends it to the signup Worker, stays put, and says "Check your email."
+- **AND** the Worker emails a confirmation link and adds nothing to the list yet
+
+### Requirement: Double opt-in
+An address SHALL join the list only after its owner presses "Confirm my email" on the page a confirmation link opens. Links SHALL expire after seven days, SHALL be signed so they can't be forged or changed, and SHALL confirm nothing when merely opened.
+
+#### Scenario: Confirm
+- **WHEN** someone opens the emailed link and presses "Confirm my email"
+- **THEN** the address joins the list and the page says "You're on the list."
+
+#### Scenario: Expired or altered link
+- **WHEN** someone presses Confirm on a link older than seven days, or one whose address was changed
+- **THEN** nothing joins the list and the page says "That link didn't work." with a way back to sign up
 
 ### Requirement: Search engines
 The landing site's pages SHALL be indexable, with a title and a description. Every full-app build SHALL ask search engines not to index or follow it until launch.

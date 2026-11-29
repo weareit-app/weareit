@@ -4,10 +4,16 @@
   "name": "weareit-signup",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-01",
-  // Served at https://weareit-signup.<account>.workers.dev.
-  "workers_dev": true,
+  // Served only at https://signup.weareit.app. weareit.app's DNS is on
+  // Cloudflare, so deploying creates the record and certificate; no
+  // workers.dev address.
+  "workers_dev": false,
+  "routes": [{ "pattern": "signup.weareit.app", "custom_domain": true }],
   "vars": {
-    "ALLOWED_ORIGIN": "https://weareit.app"
+    "ALLOWED_ORIGIN": "https://weareit.app",
+    // On weareit.app, which must be verified in Resend to send.
+    "FROM_ADDRESS": "We Are It <hello@weareit.app>"
   }
-  // RESEND_API_KEY and RESEND_SEGMENT_ID are secrets: `pnpm secret <NAME>`.
+  // RESEND_API_KEY, RESEND_SEGMENT_ID, and SIGNUP_SIGNING_KEY are secrets:
+  // `pnpm secret <NAME>`.
 }

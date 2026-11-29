@@ -4,8 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "deploy": "pnpm dlx wrangler@4.162.0 deploy",
-    "secret": "pnpm dlx wrangler@4.162.0 secret put",
-    "typecheck": "tsc --noEmit"
+    "deploy": "pnpm dlx --allow-build=esbuild --allow-build=workerd wrangler@4.162.0 deploy",
+    "secret": "pnpm dlx --allow-build=esbuild --allow-build=workerd wrangler@4.162.0 secret put",
+    "typecheck": "tsc --noEmit",
+    "wrangler": "pnpm dlx --allow-build=esbuild --allow-build=workerd wrangler@4.162.0"
   }
 }

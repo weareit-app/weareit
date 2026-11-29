@@ -8,6 +8,8 @@
 
 - [x] 1.5 Signup Worker (`apps/signup-worker`) that adds the address to a Resend segment, with a hidden-field bot trap
 
+- [x] 1.6 Double opt-in: signed confirmation links, the `/confirm` page, and "Check your email"
+
 - [x] 1.3 About page with draft copy, and the landing not-found page
 
 - [x] 1.4 `noindex, nofollow` on every full-app build
@@ -16,7 +18,7 @@
 
 - [x] 2.1 Founder rewrites and approves the About copy, including the paragraph about themself
 
-- [ ] 2.2 Set up and deploy the signup Worker (`apps/signup-worker/README.md`), put its URL in the Render site's `EXPO_PUBLIC_SIGNUP_URL`, and check one real signup lands in the Resend segment
+- [ ] 2.2 Verify weareit.app in Resend, set up and deploy the signup Worker (`apps/signup-worker/README.md`), put its URL in the Render site's `EXPO_PUBLIC_SIGNUP_URL`, and check one real signup and confirmation lands in the Resend segment
 
 - [ ] 2.3 Render static site for `weareit.app`: build `pnpm --filter @it/app build:landing`, publish `apps/app/dist`, set `EXPO_PUBLIC_SITE=landing`
 

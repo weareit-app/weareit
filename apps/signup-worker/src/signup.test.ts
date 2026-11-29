@@ -1,32 +1,52 @@
 import { describe, expect, it, vi } from "vitest";
-import { handleSignup, type SignupConfig } from "./signup";
+import { signConfirmToken } from "./confirm-token";
+import { handleRequest, type SignupConfig } from "./signup";
 
 const config: SignupConfig = {
   resendApiKey: "re_test_key",
   resendSegmentId: "segment-landing",
+  signingKey: "test-signing-key",
   allowedOrigin: "https://weareit.app",
+  fromAddress: "We Are It <hello@weareit.app>",
 };
+const now = Date.UTC(2026, 10, 29);
 
-function post(body: unknown, origin = config.allowedOrigin) {
-  return new Request("https://signup.example/", {
+function post(path: string, body: unknown, origin = config.allowedOrigin) {
+  return new Request(`https://signup.weareit.app${path}`, {
     method: "POST",
     headers: { Origin: origin, "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
 }
 
-function resendReturning(status: number) {
+// A fake Resend answering each call with the next status.
+function resendReturning(...statuses: number[]) {
+  let call = 0;
   return vi.fn<typeof fetch>(() =>
-    Promise.resolve(new Response("{}", { status })),
+    Promise.resolve(new Response("{}", { status: statuses[call++] ?? 200 })),
   );
 }
 
-describe("handleSignup", () => {
-  it("adds the address to the Resend segment", async () => {
+function run(request: Request, resend: typeof fetch, at = now) {
+  return handleRequest(request, config, {
+    fetchResend: resend,
+    now: () => at,
+  });
+}
+
+function sentBody(resend: ReturnType<typeof resendReturning>, index = 0) {
+  const body = resend.mock.calls[index]?.[1]?.body;
+  return JSON.parse(typeof body === "string" ? body : "{}") as Record<
+    string,
+    unknown
+  >;
+}
+
+describe("signing up", () => {
+  it("emails a confirmation link and adds nobody yet", async () => {
     const resend = resendReturning(200);
-    const response = await handleSignup(
-      post({ email: "  maya@example.com " }),
-      config,
+    const response = await run(
+      post("/", { email: "  maya@example.com " }),
       resend,
     );
 
@@ -35,25 +55,25 @@ describe("handleSignup", () => {
     expect(response.headers.get("Access-Control-Allow-Origin")).toBe(
       "https://weareit.app",
     );
-    const [url, init] = resend.mock.calls[0] ?? [];
-    expect(url).toBe("https://api.resend.com/contacts");
-    expect(init?.headers).toMatchObject({
+    expect(resend).toHaveBeenCalledTimes(1);
+    expect(resend.mock.calls[0]?.[0]).toBe("https://api.resend.com/emails");
+    expect(resend.mock.calls[0]?.[1]?.headers).toMatchObject({
       Authorization: "Bearer re_test_key",
     });
-    const sent = typeof init?.body === "string" ? init.body : "";
-    expect(JSON.parse(sent)).toEqual({
-      email: "maya@example.com",
-      segments: [{ id: "segment-landing" }],
+    const email = sentBody(resend);
+    expect(email).toMatchObject({
+      from: "We Are It <hello@weareit.app>",
+      to: ["maya@example.com"],
+      subject: "Confirm your email for We Are It",
     });
+    expect(String(email.text)).toMatch(
+      /https:\/\/weareit\.app\/confirm\?t=[\w.%-]+/,
+    );
   });
 
   it("rejects an incomplete address without calling Resend", async () => {
     const resend = resendReturning(200);
-    const response = await handleSignup(
-      post({ email: "maya@" }),
-      config,
-      resend,
-    );
+    const response = await run(post("/", { email: "maya@" }), resend);
 
     expect(response.status).toBe(400);
     expect(await response.json()).toEqual({ error: "invalid_email" });
@@ -62,21 +82,20 @@ describe("handleSignup", () => {
 
   it("rejects a body that isn't JSON", async () => {
     const resend = resendReturning(200);
-    const request = new Request("https://signup.example/", {
+    const request = new Request("https://signup.weareit.app/", {
       method: "POST",
       headers: { Origin: config.allowedOrigin },
       body: "email=maya@example.com",
     });
 
-    expect((await handleSignup(request, config, resend)).status).toBe(400);
+    expect((await run(request, resend)).status).toBe(400);
     expect(resend).not.toHaveBeenCalled();
   });
 
   it("answers a filled hidden field as success without calling Resend", async () => {
     const resend = resendReturning(200);
-    const response = await handleSignup(
-      post({ email: "bot@example.com", website: "https://spam.example" }),
-      config,
+    const response = await run(
+      post("/", { email: "bot@example.com", website: "https://spam.example" }),
       resend,
     );
 
@@ -84,11 +103,78 @@ describe("handleSignup", () => {
     expect(resend).not.toHaveBeenCalled();
   });
 
+  it("reports Resend failing without logging the address", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const response = await run(
+      post("/", { email: "maya@example.com" }),
+      resendReturning(500),
+    );
+
+    expect(response.status).toBe(502);
+    expect(await response.json()).toEqual({ error: "unavailable" });
+    expect(error).toHaveBeenCalledWith("Resend emails returned 500");
+    error.mockRestore();
+  });
+});
+
+describe("confirming", () => {
+  async function linkToken(at = now) {
+    const resend = resendReturning(200);
+    await run(post("/", { email: "maya@example.com" }), resend, at);
+    const link = /confirm\?t=([\w.%-]+)/.exec(String(sentBody(resend).text));
+    return decodeURIComponent(link?.[1] ?? "");
+  }
+
+  it("adds the address from the emailed link to the segment", async () => {
+    const token = await linkToken();
+    const resend = resendReturning(200);
+    const response = await run(post("/confirm", { token }), resend);
+
+    expect(response.status).toBe(200);
+    expect(resend.mock.calls[0]?.[0]).toBe("https://api.resend.com/contacts");
+    expect(sentBody(resend)).toEqual({
+      email: "maya@example.com",
+      segments: [{ id: "segment-landing" }],
+    });
+  });
+
+  it("adds an existing contact to the segment when creating it fails", async () => {
+    const token = await linkToken();
+    const resend = resendReturning(422, 200);
+    const response = await run(post("/confirm", { token }), resend);
+
+    expect(response.status).toBe(200);
+    expect(resend.mock.calls[1]?.[0]).toBe(
+      "https://api.resend.com/contacts/maya%40example.com/segments/segment-landing",
+    );
+  });
+
+  it("refuses a link older than seven days", async () => {
+    const token = await linkToken();
+    const resend = resendReturning(200);
+    const eightDays = now + 8 * 24 * 60 * 60 * 1000;
+    const response = await run(post("/confirm", { token }), resend, eightDays);
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: "invalid_link" });
+    expect(resend).not.toHaveBeenCalled();
+  });
+
+  it("refuses a token the Worker didn't sign", async () => {
+    const token = await signConfirmToken("eve@example.com", now + 1000, "x");
+    const resend = resendReturning(200);
+    const response = await run(post("/confirm", { token }), resend);
+
+    expect(response.status).toBe(400);
+    expect(resend).not.toHaveBeenCalled();
+  });
+});
+
+describe("requests", () => {
   it("refuses posts from other sites", async () => {
     const resend = resendReturning(200);
-    const response = await handleSignup(
-      post({ email: "maya@example.com" }, "https://elsewhere.example"),
-      config,
+    const response = await run(
+      post("/", { email: "maya@example.com" }, "https://elsewhere.example"),
       resend,
     );
 
@@ -97,15 +183,11 @@ describe("handleSignup", () => {
   });
 
   it("answers the browser's preflight for the landing site", async () => {
-    const preflight = new Request("https://signup.example/", {
+    const preflight = new Request("https://signup.weareit.app/confirm", {
       method: "OPTIONS",
       headers: { Origin: config.allowedOrigin },
     });
-    const response = await handleSignup(
-      preflight,
-      config,
-      resendReturning(200),
-    );
+    const response = await run(preflight, resendReturning(200));
 
     expect(response.status).toBe(204);
     expect(response.headers.get("Access-Control-Allow-Methods")).toBe("POST");
@@ -114,17 +196,11 @@ describe("handleSignup", () => {
     );
   });
 
-  it("reports Resend failing without logging the address", async () => {
-    const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    const response = await handleSignup(
-      post({ email: "maya@example.com" }),
-      config,
-      resendReturning(500),
+  it("answers unknown paths with 404", async () => {
+    const response = await run(
+      post("/other", { email: "maya@example.com" }),
+      resendReturning(200),
     );
-
-    expect(response.status).toBe(502);
-    expect(await response.json()).toEqual({ error: "unavailable" });
-    expect(error).toHaveBeenCalledWith("Resend contacts returned 500");
-    error.mockRestore();
+    expect(response.status).toBe(404);
   });
 });

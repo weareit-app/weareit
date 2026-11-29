@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { Text } from "../components/text";
 import { appEnv } from "../env";
+import { postToSignup, SIGNUP_OFFLINE, SIGNUP_UNAVAILABLE } from "./signup-api";
 
 // A loose check that catches typos before sending; the signup Worker checks
 // again.
@@ -10,7 +11,8 @@ const looksLikeEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 type Status = "idle" | "sending" | "done";
 
 // "Get an email when It opens": sends the address to the signup Worker
-// (apps/signup-worker), which adds it to the Resend list. Hidden when
+// (apps/signup-worker), which emails a link to confirm it (double opt-in;
+// the confirm page is landing/confirm.tsx). Hidden when
 // EXPO_PUBLIC_SIGNUP_URL is unset, so a build without the Worker shows no
 // form that can't work.
 export function EmailSignup() {
@@ -19,8 +21,7 @@ export function EmailSignup() {
   const [website, setWebsite] = useState("");
   const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState<string | null>(null);
-  const signupUrl = appEnv.signupUrl;
-  if (!signupUrl) return null;
+  if (!appEnv.signupUrl) return null;
 
   const submit = async () => {
     const address = email.trim();
@@ -31,11 +32,7 @@ export function EmailSignup() {
     setError(null);
     setStatus("sending");
     try {
-      const response = await fetch(signupUrl, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: address, website }),
-      });
+      const response = await postToSignup("", { email: address, website });
       if (response.ok) {
         setStatus("done");
         return;
@@ -43,12 +40,10 @@ export function EmailSignup() {
       setError(
         response.status === 400
           ? "That email address doesn't look complete."
-          : "Something went wrong on our end. Please try again in a few minutes.",
+          : SIGNUP_UNAVAILABLE,
       );
     } catch {
-      setError(
-        "We couldn't reach the signup service. Check your connection and try again.",
-      );
+      setError(SIGNUP_OFFLINE);
     }
     setStatus("idle");
   };
@@ -57,10 +52,11 @@ export function EmailSignup() {
     return (
       <View className="w-full gap-2" accessibilityLiveRegion="polite">
         <Text className="font-ui-semibold text-lg text-ink">
-          Thanks. We'll be in touch.
+          Check your email.
         </Text>
-        <Text className="text-sm leading-5 text-ink-soft">
-          We'll only email you about It. Unsubscribe anytime.
+        <Text className="leading-6 text-ink">
+          We sent a link to {email.trim()}. Open it and press Confirm, and
+          you're on the list. The link works for seven days.
         </Text>
       </View>
     );

@@ -8,7 +8,7 @@ The founder wants something public at `weareit.app` before the app is ready: the
 
 What people see:
 
-- **Home (`/`)**: the living We Are It mark, the title "It can be better.", and an email field: "Get an email when It opens". Under it, one short note says we'll only email about It and that people can unsubscribe anytime. Pressing Sign up sends the address without leaving the page, then shows "Thanks. We'll be in touch."
+- **Home (`/`)**: the living We Are It mark, the title "It can be better.", and an email field: "Get an email when It opens". Under it, one short note says we'll only email about It and that people can unsubscribe anytime. Pressing Sign up sends the address without leaving the page, then says "Check your email." The email holds a link to a page with a "Confirm my email" button; only after pressing it is the address on the list (double opt-in).
 - **About (`/about`)**: what we're building, where things stand, and who's building it, in the founder's words.
 - **Corner**: a link between Home and About, and the theme switch. No site menu, footer, or sign-in.
 - **Any other address** shows "There's nothing here yet." with a link home, and a 404 status.
@@ -43,5 +43,5 @@ Must leave room for:
 ## Open questions
 
 - Where the site names Resend as the list's keeper (the signup note doesn't; the privacy page will).
-- Resend has no double opt-in, so anyone can add someone else's address; the cost is an email they can unsubscribe from. Revisit if that turns into abuse.
+- Resend has no double opt-in, so the Worker does it with signed links and no storage. Someone could still make the Worker send confirmation emails to addresses that aren't theirs, using up the 100 a day Resend's free plan allows. Revisit with Cloudflare's rate limiting binding if that happens (its free-plan availability isn't documented, checked 2026-11-29).
 - Whether the full app's pull-request previews should also sit behind a password, beyond `noindex`.
