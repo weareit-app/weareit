@@ -1,10 +1,7 @@
-import {
-  emailAddressSchema,
-  type RequestConfirmationInput,
-} from "@it/api-contract/signup";
+import { emailAddressSchema } from "@it/api-contract/signup";
 import { useState } from "react";
 import { TextInput, View } from "react-native";
-import type { SignupOutcome } from "../../landing/signup-client";
+import type { RequestConfirmation } from "../../landing/signup-client";
 import { signupErrorCopy } from "../../landing/signup-error-copy";
 import { signupLabels } from "../../landing/signup-labels";
 import { useFocusWhen } from "../../landing/use-focus-when";
@@ -18,9 +15,7 @@ import { TideButton } from "./tide-button";
 export function EmailSignup({
   requestConfirmation,
 }: {
-  requestConfirmation: (
-    body: RequestConfirmationInput,
-  ) => Promise<SignupOutcome>;
+  requestConfirmation: RequestConfirmation;
 }) {
   const [email, setEmail] = useState("");
   // A field people never see or reach; bots that fill every field fill it.
@@ -30,7 +25,7 @@ export function EmailSignup({
 
   const submit = () => {
     if (!emailAddressSchema.safeParse(email).success) {
-      step.fail("EMAIL_INVALID");
+      step.failBeforeSending("EMAIL_INVALID");
       return;
     }
     void step.submit(() => requestConfirmation({ email, website }));
@@ -70,7 +65,6 @@ export function EmailSignup({
               label={signupLabels.signUp}
               pendingLabel={signupLabels.signingUp}
               isPending={step.isSending}
-              isDisabled={!email.trim()}
               onPress={submit}
             />
           </View>

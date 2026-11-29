@@ -1,16 +1,13 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import type { SignupOutcome } from "../../landing/signup-client";
+import type { RequestConfirmation } from "../../landing/signup-client";
+import { answering } from "../../landing/signup-fakes";
 import { signupErrorCopy } from "../../landing/signup-error-copy";
 import { signupLabels } from "../../landing/signup-labels";
 import { EmailSignup } from "./email-signup";
 
-function answering(outcome: SignupOutcome) {
-  return jest.fn(() => Promise.resolve(outcome));
-}
-
 async function signUp(
   address: string,
-  requestConfirmation: ReturnType<typeof answering>,
+  requestConfirmation: RequestConfirmation,
 ) {
   await render(<EmailSignup requestConfirmation={requestConfirmation} />);
   await fireEvent.changeText(screen.getByLabelText("Email address"), address);
@@ -19,7 +16,7 @@ async function signUp(
 
 describe("EmailSignup", () => {
   it("catches an incomplete address without sending it", async () => {
-    const requestConfirmation = answering({ isOk: true });
+    const requestConfirmation = jest.fn(answering({ isOk: true }));
     await signUp("maya@", requestConfirmation);
 
     expect(
@@ -31,7 +28,7 @@ describe("EmailSignup", () => {
   });
 
   it("sends the address and asks the person to check their email", async () => {
-    const requestConfirmation = answering({ isOk: true });
+    const requestConfirmation = jest.fn(answering({ isOk: true }));
     await signUp("maya@example.com", requestConfirmation);
 
     expect(await screen.findByText("Check your email.")).toBeTruthy();
@@ -44,7 +41,7 @@ describe("EmailSignup", () => {
   it("says what didn't happen when a request fails", async () => {
     await signUp(
       "maya@example.com",
-      answering({ isOk: false, error: "EMAIL_LIST_UNAVAILABLE" }),
+      jest.fn(answering({ isOk: false, error: "EMAIL_LIST_UNAVAILABLE" })),
     );
 
     expect(
@@ -52,5 +49,34 @@ describe("EmailSignup", () => {
         signupErrorCopy("requestConfirmation", "EMAIL_LIST_UNAVAILABLE"),
       ),
     ).toBeTruthy();
+  });
+
+  it("sends once when submitted again while sending", async () => {
+    let answer: (outcome: { isOk: true }) => void = () => {};
+    const requestConfirmation = jest.fn(
+      () => new Promise<{ isOk: true }>((resolve) => (answer = resolve)),
+    );
+    await render(<EmailSignup requestConfirmation={requestConfirmation} />);
+    const field = screen.getByLabelText("Email address");
+    await fireEvent.changeText(field, "maya@example.com");
+    await fireEvent(field, "submitEditing");
+    await fireEvent(field, "submitEditing");
+    answer({ isOk: true });
+
+    expect(await screen.findByText("Check your email.")).toBeTruthy();
+    expect(requestConfirmation).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks for an address when Sign up is pressed with none", async () => {
+    const requestConfirmation = jest.fn(answering({ isOk: true }));
+    await render(<EmailSignup requestConfirmation={requestConfirmation} />);
+    await fireEvent.press(screen.getByText(signupLabels.signUp));
+
+    expect(
+      await screen.findByText(
+        signupErrorCopy("requestConfirmation", "EMAIL_INVALID"),
+      ),
+    ).toBeTruthy();
+    expect(requestConfirmation).not.toHaveBeenCalled();
   });
 });

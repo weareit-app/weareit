@@ -4,7 +4,7 @@ import { HtmlShell } from "../src/web/html-shell";
 
 // The landing site's page shell, with Home's title and description; the
 // landing build sets About's and keeps search engines off the rest
-// (scripts/finish-landing-export.mts).
+// (scripts/finish-landing-export.ts).
 export default function Root({ children }: PropsWithChildren) {
   return (
     <HtmlShell

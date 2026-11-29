@@ -2,10 +2,9 @@ import type { Log } from "@it/log/log";
 import { describe, expect, it, vi } from "vitest";
 import { signConfirmToken } from "./confirm-token";
 import { handleRequest, type SignupConfig } from "./handle-request";
-import { createResendClient } from "./resend-client";
+import { createResendEmailList } from "./resend-email-list";
 
 const config: SignupConfig = {
-  resendSegmentId: "segment-landing",
   signingKey: "test-signing-key",
   allowedOrigin: "https://weareit.app",
   fromAddress: "We Are It <hello@weareit.app>",
@@ -37,9 +36,13 @@ function run(
   resend: typeof fetch,
   { at = now, log = fakeLog() }: { at?: number; log?: Log } = {},
 ) {
-  // The real Resend client over a fake fetch, so the tests see Resend's URLs.
+  // The real Resend email list over a fake fetch, so the tests see Resend's
+  // URLs.
   return handleRequest(request, config, {
-    resend: createResendClient("re_test_key", resend),
+    emailList: createResendEmailList(
+      { apiKey: "re_test_key", segmentId: "segment-landing" },
+      resend,
+    ),
     now: () => at,
     log,
   });
@@ -126,7 +129,7 @@ describe("requesting a confirmation", () => {
 
     expect(response.status).toBe(502);
     expect(await response.json()).toEqual({ error: "EMAIL_LIST_UNAVAILABLE" });
-    expect(log.error).toHaveBeenCalledWith("resend_request_failed", {
+    expect(log.error).toHaveBeenCalledWith("email_list_request_failed", {
       operation: "send_confirmation_email",
       status: 500,
     });
@@ -175,8 +178,8 @@ describe("confirming", () => {
     );
 
     expect(response.status).toBe(502);
-    expect(log.error).toHaveBeenCalledWith("resend_request_failed", {
-      operation: "add_contact",
+    expect(log.error).toHaveBeenCalledWith("email_list_request_failed", {
+      operation: "add_subscriber",
       status: 500,
     });
   });

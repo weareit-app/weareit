@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import type { SignupOutcome } from "../../landing/signup-client";
+import { answering } from "../../landing/signup-fakes";
 import { signupErrorCopy } from "../../landing/signup-error-copy";
 import { signupLabels } from "../../landing/signup-labels";
 import { ConfirmSignup } from "./confirm-signup";
@@ -7,27 +7,29 @@ import { ConfirmSignup } from "./confirm-signup";
 // The brand mark draws with Skia, which doesn't run under Jest.
 jest.mock("../../watercolor/brand-mark", () => ({ BrandMark: () => null }));
 
-function answering(outcome: SignupOutcome) {
-  return jest.fn(() => Promise.resolve(outcome));
-}
-
 describe("ConfirmSignup", () => {
   it("says the link didn't work when it has no token", async () => {
     await render(
-      <ConfirmSignup token="" confirmSignup={answering({ isOk: true })} />,
+      <ConfirmSignup
+        token=""
+        confirmSignup={jest.fn(answering({ isOk: true }))}
+      />,
     );
     expect(await screen.findByText("That link didn't work.")).toBeTruthy();
   });
 
   it("shows no button before the page can read the link", async () => {
     await render(
-      <ConfirmSignup token={null} confirmSignup={answering({ isOk: true })} />,
+      <ConfirmSignup
+        token={null}
+        confirmSignup={jest.fn(answering({ isOk: true }))}
+      />,
     );
     expect(screen.queryByText(signupLabels.confirm)).toBeNull();
   });
 
   it("confirms nothing until the button is pressed", async () => {
-    const confirmSignup = answering({ isOk: true });
+    const confirmSignup = jest.fn(answering({ isOk: true }));
     await render(
       <ConfirmSignup token="signed.token" confirmSignup={confirmSignup} />,
     );
@@ -37,7 +39,7 @@ describe("ConfirmSignup", () => {
   });
 
   it("sends the token and says they're on the list", async () => {
-    const confirmSignup = answering({ isOk: true });
+    const confirmSignup = jest.fn(answering({ isOk: true }));
     await render(
       <ConfirmSignup token="signed.token" confirmSignup={confirmSignup} />,
     );
@@ -51,10 +53,12 @@ describe("ConfirmSignup", () => {
     await render(
       <ConfirmSignup
         token="expired.token"
-        confirmSignup={answering({
-          isOk: false,
-          error: "CONFIRM_LINK_INVALID",
-        })}
+        confirmSignup={jest.fn(
+          answering({
+            isOk: false,
+            error: "CONFIRM_LINK_INVALID",
+          }),
+        )}
       />,
     );
     await fireEvent.press(screen.getByText(signupLabels.confirm));
@@ -66,10 +70,12 @@ describe("ConfirmSignup", () => {
     await render(
       <ConfirmSignup
         token="signed.token"
-        confirmSignup={answering({
-          isOk: false,
-          error: "EMAIL_LIST_UNAVAILABLE",
-        })}
+        confirmSignup={jest.fn(
+          answering({
+            isOk: false,
+            error: "EMAIL_LIST_UNAVAILABLE",
+          }),
+        )}
       />,
     );
     await fireEvent.press(screen.getByText(signupLabels.confirm));

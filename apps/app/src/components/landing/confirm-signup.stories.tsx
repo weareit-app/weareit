@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-native-web-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
-import type { SignupOutcome } from "../../landing/signup-client";
 import { signupErrorCopy } from "../../landing/signup-error-copy";
 import { signupLabels } from "../../landing/signup-labels";
+import { answering } from "../../landing/signup-fakes";
 import { ConfirmSignup } from "./confirm-signup";
 
 // The token is a placeholder; any non-empty one shows the button. Stories
@@ -12,9 +12,7 @@ const meta = {
   parameters: { padded: false },
   args: {
     token: "signed.token",
-    confirmSignup: fn(
-      (): Promise<SignupOutcome> => Promise.resolve({ isOk: true }),
-    ),
+    confirmSignup: fn(answering({ isOk: true })),
   },
 } satisfies Meta<typeof ConfirmSignup>;
 
@@ -40,8 +38,7 @@ export const Confirmed: Story = {
 export const ListUnavailable: Story = {
   args: {
     confirmSignup: fn(
-      (): Promise<SignupOutcome> =>
-        Promise.resolve({ isOk: false, error: "EMAIL_LIST_UNAVAILABLE" }),
+      answering({ isOk: false, error: "EMAIL_LIST_UNAVAILABLE" }),
     ),
   },
   play: async ({ canvasElement }) => {

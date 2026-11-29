@@ -25,8 +25,10 @@ export default function LandingLayout() {
   return (
     <>
       <StatusBar style={isDark ? "light" : "dark"} />
-      <Stack screenOptions={{ headerShown: false, animation: "fade" }} />
+      {/* First in the page, so keyboard users reach About and the theme
+          switch before the page's own controls; drawn above the screen. */}
       <LandingCorner />
+      <Stack screenOptions={{ headerShown: false, animation: "fade" }} />
     </>
   );
 }

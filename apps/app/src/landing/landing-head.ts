@@ -1,6 +1,6 @@
 // The landing site's titles and descriptions for search results. The page
 // shell (landing/+html.tsx) gives every page Home's; the landing build's last
-// step (scripts/finish-landing-export.mts) swaps in About's. Expo Router's
+// step (scripts/finish-landing-export.ts) swaps in About's. Expo Router's
 // `Head` didn't reach the exported HTML from a route (tried 2026-11-29), so
 // the head is set at export instead.
 export const landingHead = {

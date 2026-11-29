@@ -17,7 +17,7 @@ What people see:
 Behind the scenes:
 
 - One build setting, `EXPO_PUBLIC_SITE=landing`, builds the site from `apps/app/landing/` instead of `apps/app/app/`. The export holds only those pages, in its HTML and its JavaScript, so no other page can be opened or crawled.
-- Every full-app web export tells search engines not to index it (`noindex, nofollow`, in the page shell `apps/app/app/+html.tsx`) until launch. The landing build's last step (`scripts/finish-landing-export.mts`) gives About its own title and description, puts `noindex` on the confirm and not-found pages, and writes a `robots.txt` that asks search engines to skip `/confirm`.
+- Every full-app web export tells search engines not to index it (`noindex, nofollow`, in the page shell `apps/app/app/+html.tsx`) until launch. The landing build's last step (`scripts/finish-landing-export.ts`) gives About its own title and description, puts `noindex` on the confirm and not-found pages, and writes a `robots.txt` that asks search engines to skip `/confirm`.
 
 Out of scope:
 

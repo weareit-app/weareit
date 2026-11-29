@@ -1,7 +1,7 @@
 import { createLog } from "@it/log/log";
 import { handleRequest } from "./handle-request";
 import { parseWorkerEnv } from "./parse-worker-env";
-import { createResendClient } from "./resend-client";
+import { createResendEmailList } from "./resend-email-list";
 
 const log = createLog({ level: "info" });
 
@@ -11,9 +11,9 @@ const log = createLog({ level: "info" });
 // a missing or short secret throws InvalidWorkerEnvError naming it.
 export default {
   fetch(request: Request, env: unknown) {
-    const { signup, resendApiKey } = parseWorkerEnv(env);
+    const { signup, resend } = parseWorkerEnv(env);
     return handleRequest(request, signup, {
-      resend: createResendClient(resendApiKey, fetch),
+      emailList: createResendEmailList(resend, fetch),
       now: Date.now,
       log,
     });

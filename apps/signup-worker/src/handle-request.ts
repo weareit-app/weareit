@@ -7,29 +7,27 @@ import {
 import type { Log } from "@it/log/log";
 import { confirmEmail } from "./confirm-email";
 import { signConfirmToken, verifyConfirmToken } from "./confirm-token";
-import type { ResendClient, ResendResult } from "./resend-client";
+import type { EmailList, EmailListResult } from "./email-list";
 
-// Double opt-in for the landing site's email list, kept in Resend. Resend's
-// API needs a secret key, so the static landing page can't call it; this
-// Worker holds the key. It stores nothing: a signup only sends a signed
-// confirmation link, and the address joins the Resend segment when the person
-// presses "Confirm my email" on the page that link opens. Request and error
-// shapes: `@it/api-contract/signup`.
+// Double opt-in for the landing site's email list. The provider's API needs a
+// secret key, so the static landing page can't call it; this Worker holds the
+// key. It stores nothing: a signup only sends a signed confirmation link, and
+// the address joins the list when the person presses "Confirm my email" on the
+// page that link opens. Request and error shapes: `@it/api-contract/signup`;
+// the provider sits behind `EmailList`.
 
 export interface SignupConfig {
-  // The segment confirmed addresses join, so a broadcast can reach them.
-  resendSegmentId: string;
   // Signs confirmation links; a long random secret.
   signingKey: string;
   // The landing site's origin: the only page allowed to post here, and where
   // confirmation links open (`/confirm`).
   allowedOrigin: string;
-  // The confirmation email's sender, on a domain verified in Resend.
+  // The confirmation email's sender, on a domain the provider has verified.
   fromAddress: string;
 }
 
 export interface SignupDeps {
-  resend: ResendClient;
+  emailList: EmailList;
   // Milliseconds since the epoch.
   now: () => number;
   log: Log;
@@ -42,7 +40,7 @@ interface RequestContext {
   corsHeaders: Record<string, string>;
 }
 
-type ResendOperation = "send_confirmation_email" | "add_contact";
+type EmailListOperation = "send_confirmation_email" | "add_subscriber";
 
 const linkLifetimeMs = 7 * 24 * 60 * 60 * 1000;
 
@@ -102,12 +100,14 @@ async function requestConfirmation(body: unknown, context: RequestContext) {
   // The token goes after `#`, which browsers don't send to a server, so the
   // address stays out of the static host's request logs.
   const confirmUrl = `${config.allowedOrigin}/confirm#t=${encodeURIComponent(token)}`;
-  const sent = await deps.resend.sendEmail({
+  const sent = await deps.emailList.sendEmail({
     from: config.fromAddress,
     to: email,
     ...confirmEmail(confirmUrl),
   });
-  if (!sent.isOk) return resendFailed(context, "send_confirmation_email", sent);
+  if (!sent.isOk) {
+    return emailListFailed(context, "send_confirmation_email", sent);
+  }
   return success(corsHeaders);
 }
 
@@ -119,32 +119,18 @@ async function confirm(body: unknown, context: RequestContext) {
     : null;
   if (!email) return failure(400, "CONFIRM_LINK_INVALID", corsHeaders);
 
-  const created = await deps.resend.createContactInSegment(
-    email,
-    config.resendSegmentId,
-  );
-  if (created.isOk) return success(corsHeaders);
-
-  // Resend's docs don't say what creating an existing contact does (checked
-  // 2026-11-29), so a failed create falls back to adding that contact to the
-  // segment. A contact who unsubscribed stays unsubscribed, and Resend sends them no
-  // broadcasts (resend.com/docs/dashboard/contacts/managing-unsubscribe-list,
-  // checked 2026-11-29), so pressing an old link can't sign them back up.
-  const added = await deps.resend.addContactToSegment(
-    email,
-    config.resendSegmentId,
-  );
+  const added = await deps.emailList.addSubscriber(email);
   if (added.isOk) return success(corsHeaders);
-  return resendFailed(context, "add_contact", added);
+  return emailListFailed(context, "add_subscriber", added);
 }
 
-function resendFailed(
+function emailListFailed(
   { deps, corsHeaders }: RequestContext,
-  operation: ResendOperation,
-  { status }: ResendResult,
+  operation: EmailListOperation,
+  { status }: EmailListResult,
 ) {
   // The operation and status only: the address stays out of the logs.
-  deps.log.error("resend_request_failed", { operation, status });
+  deps.log.error("email_list_request_failed", { operation, status });
   return failure(502, "EMAIL_LIST_UNAVAILABLE", corsHeaders);
 }
 

@@ -17,7 +17,7 @@ export function LandingCornerControls({ isOnAbout }: { isOnAbout: boolean }) {
   return (
     <View
       pointerEvents="box-none"
-      className="absolute right-0 top-0 flex-row items-center gap-5 rounded-bl-2xl bg-paper py-2 pl-4"
+      className="absolute right-0 top-0 z-10 flex-row items-center gap-5 rounded-bl-2xl bg-paper py-2 pl-4"
       style={{ top: insets.top, paddingRight: insets.right + 16 }}
     >
       <TextLink href={isOnAbout ? "/" : ABOUT_HREF}>

@@ -1,6 +1,5 @@
-import type { ConfirmSignupRequest } from "@it/api-contract/signup";
 import { View } from "react-native";
-import type { SignupOutcome } from "../../landing/signup-client";
+import type { ConfirmSignup as ConfirmSignupAction } from "../../landing/signup-client";
 import { signupErrorCopy } from "../../landing/signup-error-copy";
 import { signupLabels } from "../../landing/signup-labels";
 import { useFocusWhen } from "../../landing/use-focus-when";
@@ -22,7 +21,7 @@ export function ConfirmSignup({
   confirmSignup,
 }: {
   token: string | null;
-  confirmSignup: (body: ConfirmSignupRequest) => Promise<SignupOutcome>;
+  confirmSignup: ConfirmSignupAction;
 }) {
   const step = useSignupStep();
   const isLinkInvalid = token === "" || step.failure === "CONFIRM_LINK_INVALID";

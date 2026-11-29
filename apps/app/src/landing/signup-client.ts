@@ -28,6 +28,11 @@ export function confirmSignup(body: ConfirmSignupRequest) {
   return post(signupPaths.confirm, body);
 }
 
+// The two calls' types, for components that take them as props, so stories
+// and tests can pass fakes without importing the client's environment.
+export type RequestConfirmation = typeof requestConfirmation;
+export type ConfirmSignup = typeof confirmSignup;
+
 async function post(path: string, body: object): Promise<SignupOutcome> {
   const base = appEnv.signupUrl;
   if (!base) return { isOk: false, error: "EMAIL_LIST_UNAVAILABLE" };

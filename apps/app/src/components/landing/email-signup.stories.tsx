@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-native-web-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
-import type { SignupOutcome } from "../../landing/signup-client";
 import { signupErrorCopy } from "../../landing/signup-error-copy";
 import { signupLabels } from "../../landing/signup-labels";
+import { answering } from "../../landing/signup-fakes";
 import { EmailSignup } from "./email-signup";
 
 // Stories pass a fake `requestConfirmation` instead of calling the signup
@@ -10,9 +10,7 @@ import { EmailSignup } from "./email-signup";
 const meta = {
   component: EmailSignup,
   args: {
-    requestConfirmation: fn(
-      (): Promise<SignupOutcome> => Promise.resolve({ isOk: true }),
-    ),
+    requestConfirmation: fn(answering({ isOk: true })),
   },
 } satisfies Meta<typeof EmailSignup>;
 

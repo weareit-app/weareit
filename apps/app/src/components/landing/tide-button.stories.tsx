@@ -18,6 +18,3 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 
 export const Pending: Story = { args: { isPending: true } };
-
-// Before anything is typed into the field it belongs to.
-export const Disabled: Story = { args: { isDisabled: true } };
