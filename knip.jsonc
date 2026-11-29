@@ -56,6 +56,8 @@
       ]
     },
     "apps/api-server": {},
+    // Wrangler names the Worker's entry in wrangler.jsonc, which knip doesn't read.
+    "apps/signup-worker": { "entry": ["src/index.ts"] },
     // Each package's `exports` files are entries (the generated essay modules,
     // `packages/content/src/*.generated.ts`, among them). Knip skips an entry's
     // unused exports by default; for the libraries it reports them, so an export

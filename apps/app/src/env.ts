@@ -22,7 +22,7 @@ const source = {
     process.env.EXPO_PUBLIC_REVENUECAT_IOS_API_KEY,
   ),
   EXPO_PUBLIC_SITE: text(process.env.EXPO_PUBLIC_SITE),
-  EXPO_PUBLIC_SIGNUP_FORM_URL: text(process.env.EXPO_PUBLIC_SIGNUP_FORM_URL),
+  EXPO_PUBLIC_SIGNUP_URL: text(process.env.EXPO_PUBLIC_SIGNUP_URL),
 } satisfies Record<keyof AppEnvInput, string | undefined>;
 
 export const appEnv: AppEnv = parseAppEnv(source);

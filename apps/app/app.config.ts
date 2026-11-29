@@ -44,7 +44,9 @@ const config: ExpoConfig = {
   experiments: {
     // Typed routes describe one routes folder in one generated file
     // (`.expo/types`). The landing build leaves it alone, so starting it never
-    // swaps in the landing site's routes and breaks the app's typecheck.
+    // swaps in the landing site's routes and breaks the app's typecheck. Its
+    // scripts set EXPO_NO_TYPESCRIPT_SETUP, or Expo would drop the typed-routes
+    // includes from tsconfig.json when it sees them off.
     typedRoutes: appEnv.site !== "landing",
   },
   ios: {

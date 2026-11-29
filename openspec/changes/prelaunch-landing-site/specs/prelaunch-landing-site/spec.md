@@ -14,7 +14,11 @@ A landing build SHALL contain only the Home, About, and not-found pages. Every o
 - **THEN** they see "There's nothing here yet." with a link home, and the response is a 404
 
 ### Requirement: Email signup
-Home SHALL offer an email field that sends the address to the configured Buttondown list, and SHALL say before sending what we'll email and that people can unsubscribe anytime. An address that is clearly incomplete SHALL get a plain error without leaving the page. Without a configured list, the field SHALL not be shown.
+Home SHALL offer an email field that sends the address to the configured signup Worker, which adds it to the Resend list, and SHALL say before sending what we'll email and that people can unsubscribe anytime. An address that is clearly incomplete SHALL get a plain error without leaving the page. Without a configured list, the field SHALL not be shown.
+
+#### Scenario: Bots
+- **WHEN** a request fills the hidden field people never see
+- **THEN** the Worker answers as if it worked and adds nothing to the list
 
 #### Scenario: Incomplete address
 - **WHEN** someone enters "josh@" and presses Sign up
@@ -22,7 +26,7 @@ Home SHALL offer an email field that sends the address to the configured Buttond
 
 #### Scenario: Valid address
 - **WHEN** someone enters a complete address and presses Sign up
-- **THEN** the browser posts it to Buttondown's form and shows Buttondown's response
+- **THEN** the page sends it to the signup Worker, stays put, and says "Thanks. We'll be in touch."
 
 ### Requirement: Search engines
 The landing site's pages SHALL be indexable, with a title and a description. Every full-app build SHALL ask search engines not to index or follow it until launch.
@@ -32,11 +36,11 @@ The landing site's pages SHALL be indexable, with a title and a description. Eve
 - **THEN** the page carries `<meta name="robots" content="noindex, nofollow">`
 
 ### Requirement: Privacy
-The landing site SHALL store nothing on the device beyond the light or dark choice, SHALL make no request to It's API, and SHALL measure no visits. The only personal data it sends is the email address a person submits, and only to Buttondown.
+The landing site SHALL store nothing on the device beyond the light or dark choice, SHALL make no request to It's API, and SHALL measure no visits. The only personal data it sends is the email address a person submits, to the signup Worker, which passes it to Resend and keeps nothing.
 
 #### Scenario: Visit without signing up
 - **WHEN** someone reads Home and About and leaves
-- **THEN** no request carrying anything about them has gone to It or to Buttondown
+- **THEN** no request carrying anything about them has gone to It, the signup Worker, or Resend
 
 ### Requirement: Honest status
 The site SHALL NOT describe anything as available to try; About SHALL say nothing is ready yet. No subscriber counts or other social proof SHALL be shown.

@@ -1,0 +1,13 @@
+// The signup Worker (README.md). Syntax: wrangler 4.162.0's configuration docs
+// (developers.cloudflare.com/workers/wrangler/configuration).
+{
+  "name": "weareit-signup",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  // Served at https://weareit-signup.<account>.workers.dev.
+  "workers_dev": true,
+  "vars": {
+    "ALLOWED_ORIGIN": "https://weareit.app"
+  }
+  // RESEND_API_KEY and RESEND_SEGMENT_ID are secrets: `pnpm secret <NAME>`.
+}
