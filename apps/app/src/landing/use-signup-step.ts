@@ -31,6 +31,8 @@ export function useSignupStep() {
     failure,
     // A failure found on the page, before anything is sent.
     failBeforeSending: (found: SignupFailure) => setFailure(found),
+    // Once the person fixes what was wrong, before sending again.
+    clearFailure: () => setFailure(null),
     submit,
   };
 }

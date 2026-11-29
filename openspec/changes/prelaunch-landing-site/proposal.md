@@ -8,7 +8,7 @@ The founder wants something public at `weareit.app` before the app is ready: the
 
 What people see:
 
-- **Home (`/`)**: the living We Are It mark, the title "It can be better.", and an email field: "Get an email when It opens". Under it, one short note says we'll only email about It and that people can unsubscribe anytime. Pressing Sign up sends the address without leaving the page, then says "Check your email." The email holds a link to a page with a "Confirm my email" button; only after pressing it is the address on the list (double opt-in).
+- **Home (`/`)**: the living We Are It mark, the title "It can be better.", and an email field: "Sign up for updates about It.". Under it, one short note says we'll only email about It and that people can unsubscribe anytime. Pressing Sign up sends the address without leaving the page, then says "Check your email." The email holds a link to a page with a "Confirm my email" button; only after pressing it is the address on the list (double opt-in).
 - **Confirm (`/confirm`)**: where the confirmation email's link opens. It shows "Confirm my email"; pressing it puts the address on the list and says "You're on the list." An expired, cut-off, or altered link says "That link didn't work." with a way back to sign up.
 - **About (`/about`)**: what we're building, where things stand, and who's building it, in the founder's words.
 - **Corner**: a link between Home and About, and the theme switch. No site menu, footer, or sign-in.

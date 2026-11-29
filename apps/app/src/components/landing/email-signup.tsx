@@ -6,10 +6,11 @@ import { signupErrorCopy } from "../../landing/signup-error-copy";
 import { signupLabels } from "../../landing/signup-labels";
 import { useFocusWhen } from "../../landing/use-focus-when";
 import { useSignupStep } from "../../landing/use-signup-step";
+import { useTokenColor } from "../../theme/use-token-color";
 import { Text } from "../text";
 import { TideButton } from "./tide-button";
 
-// "Get an email when It opens": asks for a confirmation email (double opt-in;
+// "Sign up for updates about It.": asks for a confirmation email (double opt-in;
 // its link opens landing/confirm.tsx). The landing page passes
 // `requestConfirmation` from the signup client; stories and tests pass fakes.
 export function EmailSignup({
@@ -22,6 +23,11 @@ export function EmailSignup({
   const [website, setWebsite] = useState("");
   const step = useSignupStep();
   const sentRef = useFocusWhen(step.isDone);
+  // Fainter than typed text, so the example address doesn't read as filled in.
+  const placeholderColor = useTokenColor("--color-ink-faint", "#727374");
+
+  // The address itself is the problem, so the field shows it too.
+  const isEmailInvalid = step.failure === "EMAIL_INVALID";
 
   const submit = () => {
     if (!emailAddressSchema.safeParse(email).success) {
@@ -32,11 +38,13 @@ export function EmailSignup({
   };
 
   return (
-    <View className="w-full gap-3">
+    // The heading and the note sit the same distance from the field, 24 points;
+    // an error appears just under the field, between them.
+    <View className="w-full">
       {step.isDone ? null : (
         <>
-          <Text className="font-ui-semibold text-ink">
-            Get an email when It opens
+          <Text className="mb-6 text-center font-ui-semibold text-lg text-ink">
+            Sign up for updates about It.
           </Text>
           <View className="w-full flex-col gap-3 sm:flex-row">
             <TextInput
@@ -46,11 +54,16 @@ export function EmailSignup({
               autoCorrect={false}
               inputMode="email"
               keyboardType="email-address"
-              onChangeText={setEmail}
+              onChangeText={(next) => {
+                setEmail(next);
+                if (isEmailInvalid) step.clearFailure();
+              }}
               onSubmitEditing={submit}
+              aria-invalid={isEmailInvalid}
               placeholder="you@example.com"
+              placeholderTextColor={placeholderColor}
               value={email}
-              className="min-h-12 flex-1 rounded-2xl border border-rule bg-paper-raised px-4 font-ui text-ink"
+              className={`min-h-12 flex-1 rounded-2xl border bg-paper-raised px-4 font-ui text-ink ${isEmailInvalid ? "border-poppy" : "border-rule"}`}
             />
             <TextInput
               aria-hidden
@@ -84,13 +97,13 @@ export function EmailSignup({
             </Text>
           </View>
         ) : step.failure ? (
-          <Text className="text-ink">
+          <Text className="mt-3 text-poppy-deep">
             {signupErrorCopy("requestConfirmation", step.failure)}
           </Text>
         ) : null}
       </View>
       {step.isDone ? null : (
-        <Text className="text-sm leading-5 text-ink-soft">
+        <Text className="mt-6 text-center text-sm leading-5 text-ink-soft">
           We'll only email you about It. Unsubscribe anytime.
         </Text>
       )}

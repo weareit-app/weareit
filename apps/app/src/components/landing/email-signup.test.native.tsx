@@ -79,4 +79,33 @@ describe("EmailSignup", () => {
     ).toBeTruthy();
     expect(requestConfirmation).not.toHaveBeenCalled();
   });
+
+  it("marks the field invalid until the address is changed", async () => {
+    await signUp("maya@", jest.fn(answering({ isOk: true })));
+    const field = screen.getByLabelText("Email address");
+    expect(field.props["aria-invalid"]).toBe(true);
+
+    await fireEvent.changeText(field, "maya@example.com");
+    expect(screen.getByLabelText("Email address").props["aria-invalid"]).toBe(
+      false,
+    );
+    expect(
+      screen.queryByText(
+        signupErrorCopy("requestConfirmation", "EMAIL_INVALID"),
+      ),
+    ).toBeNull();
+  });
+
+  it("leaves the field alone when the failure isn't the address", async () => {
+    await signUp(
+      "maya@example.com",
+      jest.fn(answering({ isOk: false, error: "EMAIL_LIST_UNAVAILABLE" })),
+    );
+    await screen.findByText(
+      signupErrorCopy("requestConfirmation", "EMAIL_LIST_UNAVAILABLE"),
+    );
+    expect(screen.getByLabelText("Email address").props["aria-invalid"]).toBe(
+      false,
+    );
+  });
 });

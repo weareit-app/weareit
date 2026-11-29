@@ -70,7 +70,7 @@ export function ConfirmSignup({
             <HomeLink />
           </View>
         ) : step.failure ? (
-          <Text className="text-ink">
+          <Text className="text-poppy-deep">
             {signupErrorCopy("confirm", step.failure)}
           </Text>
         ) : null}
