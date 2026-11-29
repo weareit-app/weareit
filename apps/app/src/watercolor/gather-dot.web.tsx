@@ -50,13 +50,18 @@ export function GatherDot({ size, accessibilityLabel }: GatherDotProps) {
 function GatherCanvas({ size, onFail }: { size: number; onFail: () => void }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const reduce = useReducedMotion();
-  const ratio =
-    typeof window === "undefined"
-      ? 1
-      : Math.min(window.devicePixelRatio || 1, 3);
 
   useEffect(() => {
     const canvas = canvasRef.current;
+    // The pixel ratio is read here, in the browser, and the canvas sized from
+    // it. Read during render, it was 1 in the build's static HTML, and
+    // hydration keeps that canvas size, so on a 2x screen the shader drew at
+    // 2x into a 1x canvas and only a quarter of the dot showed.
+    const ratio = Math.min(window.devicePixelRatio || 1, 3);
+    if (canvas) {
+      canvas.width = Math.round(size * ratio);
+      canvas.height = Math.round(size * ratio);
+    }
     const gl = canvas?.getContext("webgl2", {
       alpha: true,
       premultipliedAlpha: true,
@@ -136,13 +141,11 @@ function GatherCanvas({ size, onFail }: { size: number; onFail: () => void }) {
       // Free the GPU context: browsers allow only a few per page.
       gl.getExtension("WEBGL_lose_context")?.loseContext();
     };
-  }, [size, ratio, reduce, onFail]);
+  }, [size, reduce, onFail]);
 
   return (
     <canvas
       ref={canvasRef}
-      width={Math.round(size * ratio)}
-      height={Math.round(size * ratio)}
       style={{ width: size, height: size, display: "block" }}
     />
   );
