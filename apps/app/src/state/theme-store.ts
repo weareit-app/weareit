@@ -4,7 +4,10 @@ import { createJSONStorage, persist } from "zustand/middleware";
 import { onboardingStorage } from "../storage";
 import { THEME_STORAGE_KEY } from "../theme/theme-storage-key";
 
-export type ColorScheme = "light" | "dark";
+// The choices the theme switch can save; the page shell's pre-paint script
+// takes this list too (saved-theme-script.ts).
+export const colorSchemes = ["light", "dark"] as const;
+export type ColorScheme = (typeof colorSchemes)[number];
 
 // The viewer's light or dark choice; null follows the device setting. A
 // display preference on this device only, never sent anywhere.
