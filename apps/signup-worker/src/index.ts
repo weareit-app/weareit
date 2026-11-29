@@ -13,7 +13,13 @@ export default {
   fetch(request: Request, env: unknown) {
     const { signup, resend } = parseWorkerEnv(env);
     return handleRequest(request, signup, {
-      emailList: createResendEmailList(resend, fetch),
+      // Bound to the global object: handed over as a bare value, `fetch`
+      // loses its `this`, and Workers then throws "Illegal invocation:
+      // function called with incorrect `this` reference" (seen in production
+      // 2026-11-29; the fix is re-binding, per developers.cloudflare.com/
+      // workers/observability/errors, "Illegal invocation" errors, checked
+      // 2026-11-29).
+      emailList: createResendEmailList(resend, fetch.bind(globalThis)),
       now: Date.now,
       log,
     });

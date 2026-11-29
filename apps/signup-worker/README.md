@@ -47,6 +47,10 @@ The Worker depends on `@it/api-contract` (the shared signup schemas), `@it/log`,
 
 To test the landing page against a preview build on another origin, change `ALLOWED_ORIGIN` for that deploy only; confirmation links then open on that origin too.
 
+## Testing locally
+
+Node's tests can't catch everything Cloudflare's runtime enforces (a `fetch` called without its `this`, for one, threw only in production), so run the Worker in workerd itself with `wrangler dev`: the `signup-worker-dev` entry in `.claude/launch.json`, on port 8788. It reads secrets from `apps/signup-worker/.dev.vars` (git-ignored); give it a fake `RESEND_API_KEY` so nothing can send, plus any `RESEND_SEGMENT_ID` and a `SIGNUP_SIGNING_KEY` of at least 32 characters. Post with `Origin: https://weareit.app`: a working Worker answers a real-looking address with 502 `EMAIL_LIST_UNAVAILABLE` (Resend refuses the fake key) and logs `email_list_request_failed` with status 401.
+
 ## Moving off it later
 
 Point `EXPO_PUBLIC_SIGNUP_URL` at an endpoint on It's API that does the same two steps with the same schemas, redeploy the landing site, then delete the Worker (`pnpm run wrangler delete`) and revoke its Resend key. The list stays in Resend.

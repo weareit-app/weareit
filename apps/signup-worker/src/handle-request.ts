@@ -73,6 +73,18 @@ export async function handleRequest(
     });
   }
 
+  try {
+    return await route(request, context);
+  } catch (error) {
+    // Anything unexpected still answers as JSON with CORS headers, so the page
+    // can say what didn't happen; uncaught, Cloudflare would send its own
+    // HTML error page, which the browser reports as a CORS failure.
+    deps.log.error("signup_request_failed", { error });
+    return failure(500, "EMAIL_LIST_UNAVAILABLE", context.corsHeaders);
+  }
+}
+
+async function route(request: Request, context: RequestContext) {
   const path = new URL(request.url).pathname;
   if (request.method === "POST" && path === signupPaths.requestConfirmation) {
     return requestConfirmation(await readJson(request), context);

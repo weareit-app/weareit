@@ -76,6 +76,8 @@ export default defineConfig(
       "**/ios/",
       "**/android/",
       "**/.turbo/",
+      // Wrangler's local state and bundles (`wrangler dev`, apps/signup-worker).
+      "**/.wrangler/",
       "**/storybook-static/",
       "**/storybook-review/",
       "apps/app/expo-env.d.ts",

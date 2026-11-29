@@ -28,7 +28,12 @@ function resendReturning(...statuses: number[]) {
 }
 
 function fakeLog() {
-  return { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
+  return {
+    debug: vi.fn<Log["debug"]>(),
+    info: vi.fn<Log["info"]>(),
+    warn: vi.fn<Log["warn"]>(),
+    error: vi.fn<Log["error"]>(),
+  };
 }
 
 function run(
@@ -213,6 +218,29 @@ describe("confirming", () => {
 });
 
 describe("requests", () => {
+  it("answers an unexpected failure as JSON with CORS, and logs it", async () => {
+    const log = fakeLog();
+    const failing = vi.fn<typeof fetch>(() =>
+      Promise.reject(new TypeError("network down")),
+    );
+    const response = await run(
+      post("/", { email: "maya@example.com" }),
+      failing,
+      {
+        log,
+      },
+    );
+
+    expect(response.status).toBe(500);
+    expect(await response.json()).toEqual({ error: "EMAIL_LIST_UNAVAILABLE" });
+    expect(response.headers.get("Access-Control-Allow-Origin")).toBe(
+      "https://weareit.app",
+    );
+    const [event, fields] = log.error.mock.calls[0] ?? [];
+    expect(event).toBe("signup_request_failed");
+    expect(fields?.error).toBeInstanceOf(TypeError);
+  });
+
   it("refuses posts from other sites", async () => {
     const resend = resendReturning(200);
     const response = await run(
