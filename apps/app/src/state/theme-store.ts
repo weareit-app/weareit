@@ -2,6 +2,7 @@ import { useColorScheme } from "react-native";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { onboardingStorage } from "../storage";
+import { THEME_STORAGE_KEY } from "../theme/theme-storage-key";
 
 export type ColorScheme = "light" | "dark";
 
@@ -12,7 +13,7 @@ export const useThemeStore = create<{
   setScheme: (scheme: ColorScheme | null) => void;
 }>()(
   persist((set) => ({ scheme: null, setScheme: (scheme) => set({ scheme }) }), {
-    name: "it-theme-v1",
+    name: THEME_STORAGE_KEY,
     storage: createJSONStorage(() => onboardingStorage),
     partialize: ({ scheme }) => ({ scheme }),
     skipHydration: true,
