@@ -25,6 +25,11 @@
         // `nativewind-env.d.ts` into the folder knip runs from; it is off below.
         "src/**/*.{ios,android,native,web}.{ts,tsx}",
         "metro.config.js",
+        // The landing site's routes; app.config.ts makes this the routes folder
+        // when EXPO_PUBLIC_SITE=landing. Knip's Expo Router plugin takes only
+        // `app/**` and `src/app/**` as entries (knip 6.41.0
+        // `dist/plugins/expo-router/index.js`, checked 2026-11-29).
+        "landing/**/*.tsx",
         // Storybook's Vite config aliases `expo-router` to this stub by path.
         ".storybook/expo-router-stub.tsx",
         // The Jest config names its Babel plugin by path.
@@ -53,6 +58,8 @@
       ]
     },
     "apps/api-server": {},
+    // Wrangler names the Worker's entry in wrangler.jsonc, which knip doesn't read.
+    "apps/signup-worker": { "entry": ["src/index.ts"] },
     // Each package's `exports` files are entries (the generated essay modules,
     // `packages/content/src/*.generated.ts`, among them). Knip skips an entry's
     // unused exports by default; for the libraries it reports them, so an export

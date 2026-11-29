@@ -23,6 +23,9 @@ const PACKAGE_GRAPH = {
 const APP_GRAPH = {
   "api-server": ["api-contract", "database", "domain", "content"],
   app: ["api-contract", "content", "domain", "watercolor"],
+  // The landing signup Worker shares its request schemas with the app through
+  // `@it/api-contract/signup`.
+  "signup-worker": ["api-contract"],
 };
 
 // The only libraries from outside the workspace that the pure packages' `src/` may
@@ -87,11 +90,13 @@ module.exports = {
       },
     })),
     {
-      name: "log-only-in-api-server-and-database",
+      name: "log-only-in-server-code",
       severity: "error",
       comment:
-        "Only apps/api-server and @it/database may import @it/log; apps, pure packages, and tools may not.",
-      from: { pathNot: "^(apps/api-server|packages/(database|log))/" },
+        "Only server code (apps/api-server, apps/signup-worker, and @it/database) may import @it/log; the app, pure packages, and tools may not.",
+      from: {
+        pathNot: "^(apps/(api-server|signup-worker)|packages/(database|log))/",
+      },
       to: { path: "^packages/log/" },
     },
     {

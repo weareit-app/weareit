@@ -1,0 +1,30 @@
+// The signup Worker (README.md). Syntax: Wrangler's configuration docs
+// (developers.cloudflare.com/workers/wrangler/configuration, checked
+// 2026-11-29 for wrangler 4.162.0).
+{
+  "name": "weareit-signup",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  // Served only at https://signup.weareit.app, a Custom Domain: "Cloudflare
+  // will create DNS records and issue necessary certificates on your behalf"
+  // (developers.cloudflare.com/workers/configuration/routing/custom-domains,
+  // checked 2026-11-29). `workers_dev` "enables use of `*.workers.dev`", so
+  // false leaves the Worker no workers.dev address.
+  "workers_dev": false,
+  "routes": [{ "pattern": "signup.weareit.app", "custom_domain": true }],
+  // Workers Logs, where `email_list_request_failed` lines land: a Worker
+  // writes there only with this setting, and the Free plan includes it, kept
+  // 3 days. Invocation logs, one per request with its "Request, Response, and
+  // related metadata", are turned off, so the Worker's own failure lines are
+  // all it keeps (developers.cloudflare.com/workers/observability/logs/
+  // workers-logs, checked 2026-11-29). In the dashboard: Workers & Pages, the
+  // Worker, then Observability.
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } },
+  "vars": {
+    "ALLOWED_ORIGIN": "https://weareit.app",
+    // On weareit.app, which must be verified in Resend to send.
+    "FROM_ADDRESS": "We Are It <hello@weareit.app>"
+  }
+  // RESEND_API_KEY, RESEND_SEGMENT_ID, and SIGNUP_SIGNING_KEY are secrets:
+  // `pnpm secret <NAME>`.
+}

@@ -159,10 +159,13 @@
       "linter": { "rules": { "style": { "noProcessEnv": "off" } } }
     },
     // Default exports only where a framework needs them (#165): Expo Router
-    // routes, stories, Storybook's config, and config files.
+    // routes, stories, Storybook's config, config files, and the Cloudflare
+    // Worker's entry point.
     {
       "includes": [
         "apps/app/app/**",
+        "apps/app/landing/**",
+        "apps/signup-worker/src/index.ts",
         "**/*.stories.tsx",
         "apps/app/.storybook/**",
         "**/*.config.*"

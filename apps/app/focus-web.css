@@ -1,0 +1,22 @@
+/*
+  Web only: every control's keyboard focus ring in tide, the brand's action
+  color, rather than the browser's own ring, which on macOS follows the
+  system accent color. Text fields keep the ring on their edge; everything
+  else gets a little room around it. Invalid fields keep the error color.
+*/
+
+:focus-visible {
+  outline: 2px solid var(--color-tide);
+  outline-offset: 2px;
+}
+
+input:focus-visible,
+textarea:focus-visible {
+  outline-offset: 0;
+}
+
+/* A field marked invalid keeps its error color while focused
+   (docs/brand/colors.md: errors are poppy). */
+[aria-invalid="true"]:focus-visible {
+  outline-color: var(--color-poppy);
+}

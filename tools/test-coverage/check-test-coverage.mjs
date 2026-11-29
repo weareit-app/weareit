@@ -4,7 +4,7 @@
 // `jest --listTests` (the app's jest-expo config).
 // It also fails on the test layout rules: no JavaScript or TypeScript in a
 // `tests/` or `__tests__` folder (Python tests in `tools/*/tests` are exempt),
-// no test inside `apps/app/app/`, and `*.spec.ts` only in `apps/app/e2e`.
+// no test inside a routes folder (`apps/app/app/` or `apps/app/landing/`), and `*.spec.ts` only in `apps/app/e2e`.
 // Run from the repo root: `node tools/test-coverage/check-test-coverage.mjs`.
 import { execFileSync } from "node:child_process";
 import { join, relative } from "node:path";
@@ -16,6 +16,9 @@ const TEST_FILE =
 const SCRIPT_FILE = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
 const SPEC_FILE = /\.spec\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
 const TESTS_FOLDER = /(^|\/)(tests|__tests__)\//;
+// Expo Router's routes folders: the full app's, and the landing site's
+// (EXPO_PUBLIC_SITE=landing, apps/app/app.config.ts).
+const ROUTES_FOLDERS = ["apps/app/app/", "apps/app/landing/"];
 
 /**
  * @param {string[]} tracked repo-relative paths
@@ -28,9 +31,12 @@ export function layoutProblems(tracked) {
         `${path} is in a tests folder; put it beside the file it tests, as "foo.test.ts" next to "foo.ts"`,
       ];
     }
-    if (path.startsWith("apps/app/app/") && TEST_FILE.test(path)) {
+    const routesFolder = ROUTES_FOLDERS.find((folder) =>
+      path.startsWith(folder),
+    );
+    if (routesFolder && TEST_FILE.test(path)) {
       return [
-        `${path} is under apps/app/app/, where Expo Router treats every file as a route; move it beside the component it tests in apps/app/src`,
+        `${path} is under ${routesFolder}, where Expo Router treats every file as a route; move it beside the component it tests in apps/app/src`,
       ];
     }
     if (SPEC_FILE.test(path) && !path.startsWith("apps/app/e2e/")) {

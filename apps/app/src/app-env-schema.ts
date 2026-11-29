@@ -14,6 +14,13 @@ export const appEnvSchema = z.object({
   }),
   // RevenueCat's public iOS SDK key; App Store purchases are off without it.
   EXPO_PUBLIC_REVENUECAT_IOS_API_KEY: z.string().optional(),
+  // Which site to build: the full app, or the pre-launch landing site, whose
+  // routes live in `landing/` instead of `app/` (app.config.ts).
+  EXPO_PUBLIC_SITE: z.enum(["app", "landing"]).default("app"),
+  // The landing site's email signup posts here: the signup Worker
+  // (apps/signup-worker), which adds the address to Resend. The form is
+  // hidden without it.
+  EXPO_PUBLIC_SIGNUP_URL: z.url({ protocol: /^https?$/ }).optional(),
 });
 
 export type AppEnvInput = z.input<typeof appEnvSchema>;
@@ -39,6 +46,8 @@ export function parseAppEnv(
   return {
     apiUrl: result.data.EXPO_PUBLIC_API_URL,
     revenueCatIosApiKey: result.data.EXPO_PUBLIC_REVENUECAT_IOS_API_KEY ?? null,
+    site: result.data.EXPO_PUBLIC_SITE,
+    signupUrl: result.data.EXPO_PUBLIC_SIGNUP_URL ?? null,
   };
 }
 

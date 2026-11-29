@@ -9,7 +9,7 @@ Help people see a better personal and shared future as possible, find a concrete
 - Universal app: Expo Router for web and iOS.
 - Monorepo: pnpm workspaces; contributors are not required to use mise.
 - Styling: NativeWind, with versions pinned to a tested Expo-compatible release.
-- API: oRPC; schemas and contracts are shared without importing server runtime code.
+- API: oRPC; schemas and contracts are shared without importing server runtime code. Until launch, the landing signup Worker speaks plain JSON instead, with its schemas in `@it/api-contract/signup`.
 - Data access: Kysely; PostgreSQL, initially Neon behind a provider-neutral connection boundary.
 - Remote state: TanStack Query. Use other TanStack libraries when they solve a concrete MVP need.
 - Domain and content packages stay free of Expo, React Native, UI, and provider imports.

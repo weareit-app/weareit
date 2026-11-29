@@ -82,6 +82,19 @@ describe("layoutProblems", () => {
     ]);
   });
 
+  it("fails on a test inside the landing site's routes folder", () => {
+    expect(
+      layoutProblems([
+        "apps/app/landing/confirm.test.web.tsx",
+        "apps/app/landing/confirm.tsx",
+      ]),
+    ).toEqual([
+      expect.stringContaining(
+        "apps/app/landing/confirm.test.web.tsx is under apps/app/landing/",
+      ),
+    ]);
+  });
+
   it("fails on a *.spec.ts outside apps/app/e2e", () => {
     expect(
       layoutProblems([
