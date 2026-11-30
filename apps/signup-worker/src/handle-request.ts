@@ -76,12 +76,38 @@ export async function handleRequest(
   try {
     return await route(request, context);
   } catch (error) {
-    // Anything unexpected still answers as JSON with CORS headers, so the page
-    // can say what didn't happen; uncaught, Cloudflare would send its own
-    // HTML error page, which the browser reports as a CORS failure.
-    deps.log.error("signup_request_failed", { error });
-    return failure(500, "EMAIL_LIST_UNAVAILABLE", context.corsHeaders);
+    // A bug: logged by the error's name only, so nothing it carries can put
+    // the address in the logs.
+    deps.log.error("signup_request_failed", { errorName: errorName(error) });
+    return signupFailedResponse(request, config.allowedOrigin);
   }
+}
+
+// The answer to anything unexpected, as JSON with CORS headers when the
+// request comes from the allowed origin, so the page can say what didn't
+// happen. Uncaught, the Worker would get Cloudflare's own error page instead:
+// error 1101, "Worker threw a JavaScript exception"
+// (developers.cloudflare.com/workers/observability/errors, checked
+// 2026-11-29), which has no CORS header, so the browser reported a CORS
+// failure and the page said it couldn't reach the service (seen in
+// production 2026-11-29).
+export function signupFailedResponse(
+  request: Request,
+  allowedOrigin: string | null,
+) {
+  const isAllowed =
+    allowedOrigin !== null && request.headers.get("Origin") === allowedOrigin;
+  return failure(
+    500,
+    "SIGNUP_FAILED",
+    isAllowed
+      ? { "Access-Control-Allow-Origin": allowedOrigin, Vary: "Origin" }
+      : {},
+  );
+}
+
+export function errorName(error: unknown) {
+  return error instanceof Error ? error.name : typeof error;
 }
 
 async function route(request: Request, context: RequestContext) {

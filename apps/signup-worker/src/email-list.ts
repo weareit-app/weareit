@@ -4,7 +4,8 @@
 
 export interface EmailListResult {
   isOk: boolean;
-  // The provider's HTTP status, for the failure log.
+  // The provider's HTTP status, for the failure log; 0 when the provider
+  // couldn't be reached at all.
   status: number;
 }
 

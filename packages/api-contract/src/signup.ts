@@ -36,6 +36,8 @@ const signupErrorCodes = [
   "CONFIRM_LINK_INVALID",
   "ORIGIN_NOT_ALLOWED",
   "EMAIL_LIST_UNAVAILABLE",
+  // Anything unexpected: a bug, or the Worker's own settings.
+  "SIGNUP_FAILED",
   "NOT_FOUND",
 ] as const;
 const signupErrorCodeSchema = z.enum(signupErrorCodes);
