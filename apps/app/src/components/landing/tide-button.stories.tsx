@@ -19,4 +19,6 @@ export const Default: Story = {};
 
 export const Pending: Story = { args: { isPending: true } };
 
-export const FullWidth: Story = { args: { isFullWidth: true } };
+export const FullWidthOnPhones: Story = {
+  args: { isFullWidthOnPhones: true },
+};
