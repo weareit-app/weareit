@@ -19,15 +19,23 @@ export function createResendEmailList(
   fetchResend: typeof fetch,
 ): EmailList {
   const post = async (path: string, body?: Record<string, unknown>) => {
-    const response = await fetchResend(`${RESEND_API}${path}`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      ...(body ? { body: JSON.stringify(body) } : {}),
-    });
-    return { isOk: response.ok, status: response.status };
+    try {
+      const response = await fetchResend(`${RESEND_API}${path}`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+        },
+        ...(body ? { body: JSON.stringify(body) } : {}),
+      });
+      return { isOk: response.ok, status: response.status };
+    } catch {
+      // Resend unreachable (a network failure): an ordinary failure for the
+      // handler to log and answer, like an error status. The error itself
+      // isn't kept: its message could quote the URL, which can hold the
+      // address.
+      return { isOk: false, status: 0 };
+    }
   };
 
   return {

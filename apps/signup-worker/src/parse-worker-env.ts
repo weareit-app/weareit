@@ -41,3 +41,11 @@ export function parseWorkerEnv(env: unknown): WorkerSettings {
     },
   };
 }
+
+// Just the allowed origin, for answering with CORS headers when the full
+// bindings don't parse (a missing secret, say), so the page can still say
+// what didn't happen.
+export function readAllowedOrigin(env: unknown): string | null {
+  const parsed = workerEnvSchema.pick({ ALLOWED_ORIGIN: true }).safeParse(env);
+  return parsed.success ? parsed.data.ALLOWED_ORIGIN : null;
+}

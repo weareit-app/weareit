@@ -9,6 +9,9 @@ test-results/
 .turbo/
 .env
 .env.*
+# Wrangler: local Worker secrets (apps/signup-worker/README.md) and its state.
+.dev.vars
+.wrangler/
 !.env.example
 *.log
 .DS_Store

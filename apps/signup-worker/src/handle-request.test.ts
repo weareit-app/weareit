@@ -28,7 +28,12 @@ function resendReturning(...statuses: number[]) {
 }
 
 function fakeLog() {
-  return { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
+  return {
+    debug: vi.fn<Log["debug"]>(),
+    info: vi.fn<Log["info"]>(),
+    warn: vi.fn<Log["warn"]>(),
+    error: vi.fn<Log["error"]>(),
+  };
 }
 
 function run(
@@ -46,6 +51,12 @@ function run(
     now: () => at,
     log,
   });
+}
+
+function expectCors(response: Response) {
+  expect(response.headers.get("Access-Control-Allow-Origin")).toBe(
+    config.allowedOrigin,
+  );
 }
 
 function sentBody(resend: ReturnType<typeof resendReturning>, index = 0) {
@@ -66,9 +77,7 @@ describe("requesting a confirmation", () => {
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ ok: true });
-    expect(response.headers.get("Access-Control-Allow-Origin")).toBe(
-      "https://weareit.app",
-    );
+    expectCors(response);
     expect(resend).toHaveBeenCalledTimes(1);
     expect(resend.mock.calls[0]?.[0]).toBe("https://api.resend.com/emails");
     expect(resend.mock.calls[0]?.[1]?.headers).toMatchObject({
@@ -213,6 +222,51 @@ describe("confirming", () => {
 });
 
 describe("requests", () => {
+  it("answers Resend being unreachable as an ordinary 502, logged without the address", async () => {
+    const log = fakeLog();
+    const unreachable = vi.fn<typeof fetch>(() =>
+      Promise.reject(new TypeError("network down")),
+    );
+    const response = await run(
+      post("/", { email: "maya@example.com" }),
+      unreachable,
+      { log },
+    );
+
+    expect(response.status).toBe(502);
+    expect(await response.json()).toEqual({ error: "EMAIL_LIST_UNAVAILABLE" });
+    expectCors(response);
+    expect(log.error).toHaveBeenCalledWith("email_list_request_failed", {
+      operation: "send_confirmation_email",
+      status: 0,
+    });
+  });
+
+  it("answers a bug as SIGNUP_FAILED with CORS, logged by the error's name only", async () => {
+    const log = fakeLog();
+    const response = await handleRequest(
+      post("/", { email: "maya@example.com" }),
+      config,
+      {
+        emailList: {
+          sendEmail: () => {
+            throw new RangeError("maya@example.com broke something");
+          },
+          addSubscriber: () => Promise.resolve({ isOk: true, status: 200 }),
+        },
+        now: () => now,
+        log,
+      },
+    );
+
+    expect(response.status).toBe(500);
+    expect(await response.json()).toEqual({ error: "SIGNUP_FAILED" });
+    expectCors(response);
+    expect(log.error).toHaveBeenCalledWith("signup_request_failed", {
+      errorName: "RangeError",
+    });
+  });
+
   it("refuses posts from other sites", async () => {
     const resend = resendReturning(200);
     const response = await run(

@@ -118,6 +118,22 @@
         "storybook"
       ],
       "port": 6006
+    },
+    {
+      "name": "signup-worker-dev",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--filter",
+        "@it/signup-worker",
+        "run",
+        "wrangler",
+        "dev",
+        "--port",
+        "8788",
+        "--ip",
+        "127.0.0.1"
+      ],
+      "port": 8788
     }
   ]
 }
