@@ -18,3 +18,5 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 
 export const Pending: Story = { args: { isPending: true } };
+
+export const FullWidth: Story = { args: { isFullWidth: true } };
