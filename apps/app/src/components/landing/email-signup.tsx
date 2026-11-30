@@ -78,7 +78,6 @@ export function EmailSignup({
               label={signupLabels.signUp}
               pendingLabel={signupLabels.signingUp}
               isPending={step.isSending}
-              isFullWidthOnPhones
               onPress={submit}
             />
           </View>

@@ -41,7 +41,6 @@ export function ConfirmSignup({
                 label={signupLabels.confirm}
                 pendingLabel={signupLabels.confirming}
                 isPending={step.isSending}
-                isFullWidthOnPhones
                 onPress={() => void step.submit(() => confirmSignup({ token }))}
               />
             </>
