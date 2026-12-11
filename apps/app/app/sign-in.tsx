@@ -40,7 +40,6 @@ export default function SignInScreen() {
     }
     setEmail(normalizedEmail);
     setCodeSent(true);
-    setNotice("Check your email for an eight-digit sign-in code.");
   }
 
   async function signIn() {
@@ -82,7 +81,7 @@ export default function SignInScreen() {
 
   return (
     <Page
-      eyebrow="Sign in to It"
+      eyebrow={app ? `Sign in to It for ${app.name}` : "Sign in to It"}
       title={codeSent ? "Check your email." : "Sign in with your email."}
       description={
         codeSent
@@ -107,7 +106,6 @@ export default function SignInScreen() {
             keyboardType="email-address"
             onChangeText={setEmail}
             onSubmitEditing={() => void requestCode()}
-            placeholder="you@example.com"
             value={email}
             className="min-h-12 rounded-2xl border border-rule bg-paper-raised px-4 font-ui text-ink"
           />
@@ -132,7 +130,6 @@ export default function SignInScreen() {
             maxLength={8}
             onChangeText={setOtp}
             onSubmitEditing={() => void signIn()}
-            placeholder="00000000"
             value={otp}
             className="min-h-12 rounded-2xl border border-rule bg-paper-raised px-4 font-ui text-ink"
           />
@@ -154,6 +151,20 @@ export default function SignInScreen() {
           >
             <Text className="font-ui-semibold text-tide-deep">
               Send another code
+            </Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            disabled={pending}
+            onPress={() => {
+              setCodeSent(false);
+              setOtp("");
+              setNotice("");
+            }}
+            className="min-h-12 self-start justify-center"
+          >
+            <Text className="font-ui-semibold text-tide-deep underline">
+              Use a different email
             </Text>
           </Pressable>
         </View>
