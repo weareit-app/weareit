@@ -19,12 +19,16 @@ Help people see a better personal and shared future as possible, find a concrete
 - MVP includes optional **Support It** flow: one-time, monthly or annual; embedded Stripe form on web. Say "support", never "donation"; do not describe It as a charity.
 - Licensing working decisions are in `docs/architecture/licensing.md`.
 
-## Privacy invariants
+## Privacy defaults (inherited)
 
-- Pre-signup personal answers, ratings, narrative, free text, and location remain on device.
-- Do not create a stable anonymous identity: nothing persistent on the device, and no link between visits before signup.
-- Measurement (spec 013; changed 2026-10-19): a per-visit stage funnel plus per-page views (each pain page by ID) and each pain opened (by ID); never picks or selected fixes before signup; visit ID in memory only. The visit in which a person signs up or signs in is linked to their account. Records are kept indefinitely. Document it in UI copy before sending data.
-- Never expose personal selections or their sensitive derivatives in public artifacts by default.
+Most of these rules came into the repo with the initial scaffold (2026-10-16, commit `a436993`), carried over from the architecture proposal in `docs/source/IT_MVP_IMPLEMENTATION_ARCHITECTURE_v0.2.md`. The founder did not set them, and asked on 2026-12-11 what each should be, had no position. Follow them as current behavior. A part marked **inherited** is a default: cite it as "inherited from the scaffold", never as the founder's view or as fixed, and you may propose dropping or changing it. A part with a founder source carries that source; cite the source, not a broader principle.
+
+The firm line, whatever these become: the app does what its on-screen copy says about where choices are kept. While a live screen says "kept on this device", those choices stay on the device.
+
+- Pre-signup personal answers, ratings, narrative, free text, and location stay on the device. **Inherited.** Later founder answers build on it without stating it as a position: picks are combined into the account at signup and the device copy is cleared after a confirmed save (`docs/spec/reviews/2026-10-18-founder-answers.md`, 008 Q1 and Q10, 012 Q10).
+- No identifier is stored on the device for a visit, so visits before signup are not linked to each other. Founder: "visit ID never stored on device" (`docs/spec/CONFLICTS.md` C9, 2026-10-16) and linking-scope answer A (`specs/013-measurement/questions.md`, 2026-10-19). The general ban on any stable anonymous identity is **inherited**.
+- Measurement (spec 013): a per-visit stage funnel plus per-page views (each pain page by ID) and each pain opened (by ID); never picks or selected fixes before signup; visit ID in memory only. The visit in which a person signs up or signs in is linked to their account. Records are kept indefinitely. Founder: answers Q1–Q12 and the direction "This project needs to be treated like science" (`specs/013-measurement/questions.md`, 2026-10-19). UI copy describes only the measurement that is live and ships with it (founder, 010 Q14 in `docs/spec/reviews/2026-10-18-founder-answers.md`).
+- Personal selections and their sensitive derivatives stay out of public artifacts by default. **Inherited.**
 
 ## Guardrails
 
