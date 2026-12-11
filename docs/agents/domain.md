@@ -6,7 +6,7 @@ How the engineering skills should consume this repo's domain documentation when 
 
 - **`GLOSSARY.md`** at the repo root, or
 - **`GLOSSARY-MAP.md`** at the repo root if it exists: it points at one `GLOSSARY.md` per context. Read each one relevant to the topic.
-- **`docs/architecture/decisions.md`**: this repo's decision records. Read the decisions that touch the area you're about to work in. Add new decisions there, in the same style, rather than creating `docs/adr/`.
+- **`docs/architecture/decisions.md`**: this repo's decision records. Read the decisions that touch the area you're about to work in. Add new decisions there, in the same style, rather than creating `docs/adr/`. Each entry names the founder's recorded decision as its source, or is marked as not enforced yet or as an inherited default, as the file's opening explains.
 - **`AGENTS.md`**: privacy invariants and binding decisions; they win over everything else.
 - **`openspec/specs/`**: what the app does today, one capability per folder.
 
@@ -22,11 +22,10 @@ This repo has one context:
 ├── AGENTS.md                          ← privacy invariants and binding stack lines
 └── docs/
     └── architecture/
-        ├── decisions.md               ← every current decision, by topic
-        └── decision-log/              ← one dated file per change to those decisions
+        └── decisions.md               ← every current decision, by topic
 ```
 
-Decision records never go in a `docs/adr/` folder (`tools/decision-records/` fails if one appears). When a skill says to write an ADR, add or edit the topic in `docs/architecture/decisions.md` and add a dated file to `docs/architecture/decision-log/`.
+Decision records never go in a `docs/adr/` folder (`tools/decision-records/` fails if one appears). When a skill says to write an ADR, add or edit the topic in `docs/architecture/decisions.md`. Git history and pull requests carry the dated history.
 
 ## Use the glossary's vocabulary
 
