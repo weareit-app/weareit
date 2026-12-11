@@ -7,7 +7,8 @@
     "./database": "./src/database.ts",
     "./content-repository": "./src/content-repository.ts",
     "./support-repository": "./src/support-repository.ts",
-    "./readiness": "./src/readiness.ts"
+    "./readiness": "./src/readiness.ts",
+    "./test-database": "./src/test-database.test-support.ts"
   },
   "dependencies": {
     "@it/content": "workspace:*",

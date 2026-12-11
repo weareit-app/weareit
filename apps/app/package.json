@@ -21,6 +21,7 @@
   },
   "dependencies": {
     "@better-auth/expo": "1.7.8",
+    "@better-auth/oauth-provider": "1.7.8",
     "@expo-google-fonts/bitter": "0.4.2",
     "@expo-google-fonts/inter": "0.4.2",
     "@it/api-contract": "workspace:*",

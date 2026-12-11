@@ -5,7 +5,7 @@ import { createDatabase } from "@it/database/database";
 import { createLog } from "@it/log/log";
 import { checkDatabaseReadiness } from "@it/database/readiness";
 import { createApiDocs } from "./api-docs";
-import { createAuth } from "./auth";
+import { createAuth, postgresAuthDatabase } from "./auth";
 import { logAuthFailure } from "./log-auth-failure";
 import { logUndeclaredErrors } from "./log-undeclared-errors";
 import { requestListener } from "./request-listener";
@@ -38,7 +38,15 @@ export async function startApiServer(env: ServerEnv) {
   }
 
   const db = createDatabase(env.databaseUrl);
-  const auth = createAuth(db, log, env);
+  const auth = createAuth(postgresAuthDatabase(db), log, env);
+  // Starting the auth context writes It's own OAuth clients
+  // (first-party-clients.ts); without them no app can sign anyone in.
+  try {
+    await auth.$context;
+  } catch (error) {
+    log.error("auth_not_started", { cause: error });
+    process.exit(1);
+  }
   const router = createApiRouter(db);
   const supportPayments = createStripeSupport(db, env);
   const handler = new RPCHandler(router, {
