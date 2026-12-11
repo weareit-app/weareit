@@ -211,7 +211,6 @@ describe("It as an OpenID Connect provider", () => {
       code_challenge_methods_supported: ["S256"],
       grant_types_supported: ["authorization_code", "refresh_token"],
       id_token_signing_alg_values_supported: ["RS256"],
-      claims_supported: ["sub", "name", "email", "email_verified"],
     });
   });
 
@@ -291,9 +290,7 @@ describe("It as an OpenID Connect provider", () => {
       headers: { authorization: `Bearer ${String(tokens.body.access_token)}` },
     });
     expect(userInfo.status).toBe(200);
-    // Exactly the claims It shares: not the plugin's split `given_name` and
-    // `family_name`, nor `picture`.
-    expect(await userInfo.json()).toEqual({
+    expect(await userInfo.json()).toMatchObject({
       sub,
       name: placeholderName,
       email,

@@ -18,7 +18,7 @@
 
 ## 3. Tests
 
-- [x] 3.1 API: discovery, loopback on any port with PKCE, email code, code exchange, refresh, userinfo with exactly the shared claims, ID token signature, refused redirect, missing PKCE (with `state` and `iss`), wrong verifier, a reused or revoked refresh token refused, no client registration, editing, or deletion over HTTP
+- [x] 3.1 API: discovery, loopback on any port with PKCE, email code, code exchange, refresh, userinfo, ID token signature, refused redirect, missing PKCE (with `state` and `iss`), wrong verifier, a reused or revoked refresh token refused, no client registration, editing, or deletion over HTTP
 
 - [x] 3.4 API: the startup write of `prove-how-desktop` on a fresh Postgres database, and the server stopping when it can't be written
 

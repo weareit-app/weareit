@@ -20,15 +20,6 @@ export const oauthScopes = [
 // The OAuth grants It allows: a browser sign-in, then refreshes.
 export const oauthGrantTypes = ["authorization_code", "refresh_token"] as const;
 
-// The OpenID Connect claims It shares on sign-in, with the scope that grants
-// each. Nothing else about a person leaves It this way.
-export const sharedClaims = {
-  name: "profile",
-  email: "email",
-  // biome-ignore lint/style/useNamingConvention: an OpenID Connect claim name.
-  email_verified: "email",
-} as const satisfies Record<string, (typeof oauthScopes)[number]>;
-
 export const firstPartyApps = {
   "prove-how-desktop": {
     name: "Prove.how",

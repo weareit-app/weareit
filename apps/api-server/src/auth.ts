@@ -9,10 +9,8 @@ import type { ServerEnv } from "./env";
 import {
   oauthGrantTypes,
   oauthScopes,
-  sharedClaims,
 } from "@it/api-contract/first-party-apps";
 import { firstPartyClients } from "./first-party-clients";
-import { sharedClaimsOnly } from "./shared-claims-only";
 
 // Where Better Auth keeps its tables: It's Postgres database in the server,
 // Better Auth's memory adapter in tests.
@@ -88,14 +86,6 @@ export function createAuth(
         // nothing reaches a consent page; the option is required.
         consentPage: signInPage,
         grantTypes: [...oauthGrantTypes],
-        // Discovery lists only the claims It shares (shared-claims-only.ts),
-        // and the plugin lets a client ask for nothing outside this list
-        // (`getSupportedClaims` in @better-auth/oauth-provider 1.7.8's dist,
-        // checked 2026-12-11).
-        advertisedMetadata: {
-          // biome-ignore lint/style/useNamingConvention: an OpenID Connect discovery field.
-          claims_supported: ["sub", ...Object.keys(sharedClaims)],
-        },
         // The plugin puts these claims only in userinfo, as OpenID Connect
         // Core 1.0 section 5.4 describes when an access token is issued
         // (`createIdToken` in @better-auth/oauth-provider 1.7.8's dist, and
@@ -117,7 +107,6 @@ export function createAuth(
         resourcePrivileges: () => false,
       }),
       firstPartyClients(log),
-      sharedClaimsOnly(),
       emailOTP({
         otpLength: 8,
         expiresIn: 10 * 60,

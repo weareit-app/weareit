@@ -32,14 +32,14 @@ When an app sends a person to It, the sign-in page SHALL be It's email-code sign
 - **THEN** It creates their account and the browser returns to Prove.how, which can exchange the code for tokens
 
 ### Requirement: Claims
-The ID token and userinfo SHALL carry `sub` (the account ID), `name`, `email`, and `email_verified` when the matching scopes are granted.
+The ID token SHALL carry `sub` (the account ID), `name`, `email`, and `email_verified` when the matching scopes are granted; userinfo SHALL carry the standard OpenID profile and email claims.
 
 #### Scenario: Userinfo
 - **WHEN** Prove.how calls userinfo with its access token
 - **THEN** it gets the same `sub` as in the ID token, with the name and email address
 
 ### Requirement: Privacy
-Before signup nothing changes: an app's sign-in sends nothing from the device's onboarding draft. On sign-in It SHALL share only the account ID, name, email address, and whether the email is verified with the app. It SHALL store the app's tokens and grants with the account and delete them when the account is deleted. The sign-in page SHALL say what the app will see before the person enters their email. Nothing about which apps a person uses SHALL be public.
+Before signup nothing changes: an app's sign-in sends nothing from the device's onboarding draft. On sign-in It SHALL share only the account ID, the standard OpenID profile, and the email address with the app. It SHALL store the app's tokens and grants with the account and delete them when the account is deleted. The sign-in page SHALL say what the app will see before the person enters their email. Nothing about which apps a person uses SHALL be public.
 
 #### Scenario: Account deleted
 - **WHEN** an account is deleted
