@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { appSigningIn } from "./sign-in-request";
+import { appSigningIn } from "./app-signing-in";
 
 describe("appSigningIn", () => {
   it("names Prove.how for its signed authorization request", () => {

@@ -25,7 +25,7 @@ The `prove-how-desktop` client SHALL exist on every database once the API server
 - **THEN** the app gets an `invalid_request` error and no code
 
 ### Requirement: One sign-in
-When an app sends a person to It, the sign-in page SHALL be It's email-code sign-in, SHALL say in one line what that app will see, and SHALL create the account if the email has none. After the code is accepted, the browser SHALL return to the app's redirect URI with an authorization code. A person already signed in to It in that browser SHALL go straight back.
+When an app sends a person to It, the sign-in page SHALL be It's email-code sign-in, SHALL say in one line what that app will see, and SHALL create the account if the email has none. After a code is sent, the page SHALL let the person go back and use a different email. After the code is accepted, the browser SHALL return to the app's redirect URI with an authorization code. A person already signed in to It in that browser SHALL go straight back.
 
 #### Scenario: New person
 - **WHEN** someone with no It account signs in from Prove.how with an emailed code
@@ -53,7 +53,7 @@ The sign-in page SHALL name only what the app will see and SHALL not suggest It 
 - **THEN** no It data is reachable with it, because It holds no goals
 
 ### Requirement: Accessibility
-The sign-in page SHALL work by keyboard (each field submits with Enter), SHALL label its fields for screen readers, SHALL announce errors as alerts, and SHALL not rely on colour or motion to convey meaning.
+The sign-in page SHALL work by keyboard (each field submits with Enter), SHALL label its fields for screen readers, SHALL announce errors as alerts, and SHALL not rely on color or motion to convey meaning.
 
 #### Scenario: Wrong code
 - **WHEN** the code is wrong

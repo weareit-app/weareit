@@ -1,12 +1,16 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Pressable, TextInput, View } from "react-native";
+import { z } from "zod";
 import { Text } from "../src/components/text";
 import { Page } from "../src/components/page";
-import { authClient } from "../src/auth/auth-client";
-import { placeholderAccountName } from "../src/auth/placeholder-account-name";
+import { EmailCodeForm } from "../src/components/email-code-form";
+import { appSigningIn } from "../src/auth/app-signing-in";
 import { pageSearch } from "../src/auth/page-search";
-import { appSigningIn } from "../src/auth/sign-in-request";
+import { useEmailCode } from "../src/auth/use-email-code";
+
+// What the server answers a sign-in with when an app's authorization request
+// came with it: the auth client is already taking the browser to that app.
+const appRedirectSchema = z.object({ redirect: z.literal(true) });
 
 // It's sign-in page, where apps that sign people in with their It account
 // (Prove.how) send them. The API server opens it with a signed authorization
@@ -17,55 +21,25 @@ import { appSigningIn } from "../src/auth/sign-in-request";
 export default function SignInScreen() {
   const router = useRouter();
   const [app] = useState(() => appSigningIn(pageSearch()));
-  const [email, setEmail] = useState("");
-  const [otp, setOtp] = useState("");
-  const [codeSent, setCodeSent] = useState(false);
-  const [pending, setPending] = useState(false);
+  const code = useEmailCode();
   const [isLeaving, setIsLeaving] = useState(false);
-  const [notice, setNotice] = useState("");
 
-  async function requestCode() {
-    setPending(true);
-    setNotice("");
-    const normalizedEmail = email.trim().toLowerCase();
-    const result = await authClient.emailOtp
-      .sendVerificationOtp({ email: normalizedEmail, type: "sign-in" })
-      .catch(() => null);
-    setPending(false);
-    if (!result || result.error) {
-      setNotice(
-        "We couldn't send a code. Check the email address and try again.",
-      );
-      return;
-    }
-    setEmail(normalizedEmail);
-    setCodeSent(true);
+  function requestCode() {
+    void code.run(
+      code.sendCode,
+      () => "We couldn't send a code. Check the email address and try again.",
+    );
   }
 
-  async function signIn() {
-    setPending(true);
-    setNotice("");
-    const result = await authClient.signIn
-      .emailOtp({ email, otp: otp.trim(), name: placeholderAccountName })
-      .catch(() => null);
-    if (!result || result.error) {
-      setPending(false);
-      setNotice("That code didn't work. Check it, or send another code.");
-      return;
-    }
-    // With an app's request, the auth client is already taking the browser
-    // back to that app.
-    const data: unknown = result.data;
-    if (
-      typeof data === "object" &&
-      data !== null &&
-      "redirect" in data &&
-      data.redirect === true
-    ) {
-      setIsLeaving(true);
-      return;
-    }
-    router.replace("/");
+  function signIn() {
+    void code.run(
+      async () => {
+        const answer = await code.signIn();
+        if (appRedirectSchema.safeParse(answer).success) setIsLeaving(true);
+        else router.replace("/");
+      },
+      () => "That code didn't work. Check it, or send another code.",
+    );
   }
 
   if (isLeaving)
@@ -82,10 +56,10 @@ export default function SignInScreen() {
   return (
     <Page
       eyebrow={app ? `Sign in to It for ${app.name}` : "Sign in to It"}
-      title={codeSent ? "Check your email." : "Sign in with your email."}
+      title={code.isCodeSent ? "Check your email." : "Sign in with your email."}
       description={
-        codeSent
-          ? `We sent a sign-in code to ${email}. Enter it here to sign in.`
+        code.isCodeSent
+          ? `We sent a sign-in code to ${code.email}. Enter it here to sign in.`
           : "We'll email you a code. If you don't have an It account yet, signing in creates one."
       }
       descriptionStyle="interface"
@@ -95,83 +69,22 @@ export default function SignInScreen() {
           {app.sharedLine}
         </Text>
       ) : null}
-      {!codeSent ? (
-        <View className="gap-4">
-          <Text className="font-ui-semibold text-ink">Email address</Text>
-          <TextInput
-            accessibilityLabel="Email address"
-            autoCapitalize="none"
-            autoComplete="email"
-            autoCorrect={false}
-            keyboardType="email-address"
-            onChangeText={setEmail}
-            onSubmitEditing={() => void requestCode()}
-            value={email}
-            className="min-h-12 rounded-2xl border border-rule bg-paper-raised px-4 font-ui text-ink"
-          />
-          <Pressable
-            accessibilityRole="button"
-            disabled={pending || !email.trim()}
-            onPress={() => void requestCode()}
-            className="min-h-12 self-start justify-center rounded-full bg-tide px-6"
-          >
-            <Text className="font-ui-semibold text-on-tide">
-              {pending ? "Sending code…" : "Email me a code"}
-            </Text>
-          </Pressable>
-        </View>
-      ) : (
-        <View className="gap-4">
-          <Text className="font-ui-semibold text-ink">Eight-digit code</Text>
-          <TextInput
-            accessibilityLabel="Email sign-in code"
-            autoComplete="one-time-code"
-            keyboardType="number-pad"
-            maxLength={8}
-            onChangeText={setOtp}
-            onSubmitEditing={() => void signIn()}
-            value={otp}
-            className="min-h-12 rounded-2xl border border-rule bg-paper-raised px-4 font-ui text-ink"
-          />
-          <Pressable
-            accessibilityRole="button"
-            disabled={pending || otp.trim().length !== 8}
-            onPress={() => void signIn()}
-            className="min-h-12 self-start justify-center rounded-full bg-tide px-6"
-          >
-            <Text className="font-ui-semibold text-on-tide">
-              {pending ? "Signing in…" : "Sign in"}
-            </Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            disabled={pending}
-            onPress={() => void requestCode()}
-            className="min-h-12 self-start justify-center rounded-full border border-tide px-6"
-          >
-            <Text className="font-ui-semibold text-tide-deep">
-              Send another code
-            </Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            disabled={pending}
-            onPress={() => {
-              setCodeSent(false);
-              setOtp("");
-              setNotice("");
-            }}
-            className="min-h-12 self-start justify-center"
-          >
-            <Text className="font-ui-semibold text-tide-deep underline">
-              Use a different email
-            </Text>
-          </Pressable>
-        </View>
-      )}
-      {notice ? (
+      <EmailCodeForm
+        isCodeSent={code.isCodeSent}
+        email={code.email}
+        onEmailChange={code.setEmail}
+        otp={code.otp}
+        onOtpChange={code.setOtp}
+        isPending={code.isPending}
+        onRequestCode={requestCode}
+        onSubmitCode={signIn}
+        submitLabel="Sign in"
+        pendingSubmitLabel="Signing in…"
+        onChangeEmail={code.changeEmail}
+      />
+      {code.notice ? (
         <Text accessibilityRole="alert" className="leading-6 text-ink-soft">
-          {notice}
+          {code.notice}
         </Text>
       ) : null}
     </Page>

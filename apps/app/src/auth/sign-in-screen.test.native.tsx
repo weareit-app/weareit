@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { firstPartyApps } from "@it/api-contract/first-party-apps";
 import SignInScreen from "../../app/sign-in";
 import { authClient } from "./auth-client";
 import { pageSearch } from "./page-search";
@@ -42,8 +43,7 @@ jest.mock("./auth-client", () => ({
 
 const sendCode = jest.mocked(authClient.emailOtp.sendVerificationOtp);
 const signIn = jest.mocked(authClient.signIn.emailOtp);
-const proveHowLine =
-  "Signing in lets Prove.how see your name, email address, goals, and tasks.";
+const proveHowLine = firstPartyApps["prove-how-desktop"].sharedLine;
 
 // The query string the web page was opened with.
 function openWith(search: string) {
@@ -134,5 +134,21 @@ describe("SignInScreen", () => {
       ),
     ).toBeTruthy();
     expect(screen.queryByText("Invalid OTP")).toBeNull();
+  });
+
+  it("lets the person change the email after a code is sent", async () => {
+    openWith("?client_id=prove-how-desktop&sig=signed");
+    sendCode.mockResolvedValue({ data: { success: true }, error: null });
+    await render(<SignInScreen />);
+
+    await fireEvent.changeText(
+      screen.getByLabelText("Email address"),
+      "person@example.com",
+    );
+    await fireEvent.press(screen.getByText("Email me a code"));
+    await fireEvent.press(await screen.findByText("Use a different email"));
+
+    expect(screen.getByLabelText("Email address")).toBeTruthy();
+    expect(screen.queryByLabelText("Email sign-in code")).toBeNull();
   });
 });

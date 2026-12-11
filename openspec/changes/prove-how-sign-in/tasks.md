@@ -14,15 +14,17 @@
 
 - [x] 2.1 `/sign-in` on web: email code, the Prove.how line, back to the app after the code
 
-- [x] 2.2 Add the provider's client plugin to the web auth client
+- [x] 2.2 Add the provider's client plugin to the web auth client, active on the sign-in page only
 
 ## 3. Tests
 
-- [x] 3.1 API: discovery, loopback on any port with PKCE, email code, code exchange, refresh, userinfo, ID token signature, refused redirect, missing PKCE, wrong verifier, no client registration
+- [x] 3.1 API: discovery, loopback on any port with PKCE, email code, code exchange, refresh, userinfo with exactly the shared claims, ID token signature, refused redirect, missing PKCE (with `state` and `iss`), wrong verifier, a reused or revoked refresh token refused, no client registration, editing, or deletion over HTTP
+
+- [x] 3.4 API: the startup write of `prove-how-desktop` on a fresh Postgres database, and the server stopping when it can't be written
 
 - [x] 3.2 Database: tokens and consents go with the account
 
-- [x] 3.3 App: the line shows only for a signed Prove.how request; sign-in and wrong code
+- [x] 3.3 App: the line shows only for a signed Prove.how request; sign-in, wrong code, and using a different email
 
 ## 4. Before production
 

@@ -7,7 +7,8 @@
     "./contract": "./src/contract.ts",
     "./client": "./src/client.ts",
     "./openapi": "./src/openapi.ts",
-    "./signup": "./src/signup.ts"
+    "./signup": "./src/signup.ts",
+    "./first-party-apps": "./src/first-party-apps.ts"
   },
   "dependencies": {
     "@it/domain": "workspace:*",

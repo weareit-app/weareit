@@ -9,7 +9,10 @@ import { memoryAdapter } from "better-auth/adapters/memory";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Log } from "@it/log/log";
 import { createAuth } from "./auth";
-import { oauthScopes, proveHowDesktopClientId } from "./first-party-clients";
+import {
+  oauthScopes,
+  proveHowDesktopClientId,
+} from "@it/api-contract/first-party-apps";
 
 // The OpenID Connect provider as Prove.how's desktop app uses it: a browser
 // sign-in with the email code, then the token and userinfo endpoints. Better
@@ -66,8 +69,14 @@ function decodeJwt(token: string) {
 
 let logLines: LogLine[];
 let auth: ReturnType<typeof createAuth>;
+// Each test signs in from its own address, so the auth rate limit, which
+// counts per address, doesn't carry from one test to the next.
+let clientAddress: string;
+let testCount = 0;
 
 beforeEach(() => {
+  testCount += 1;
+  clientAddress = `192.0.2.${testCount}`;
   logLines = [];
   auth = createAuth(
     memoryAdapter({
@@ -99,7 +108,11 @@ beforeEach(() => {
 });
 
 function call(path: string, init: RequestInit = {}) {
-  return auth.handler(new Request(new URL(path, apiOrigin), init));
+  const headers = new Headers(init.headers);
+  headers.set("x-forwarded-for", clientAddress);
+  return auth.handler(
+    new Request(new URL(path, apiOrigin), { ...init, headers }),
+  );
 }
 
 // What a browser sends when it opens the authorization URL in a tab.
@@ -198,6 +211,7 @@ describe("It as an OpenID Connect provider", () => {
       code_challenge_methods_supported: ["S256"],
       grant_types_supported: ["authorization_code", "refresh_token"],
       id_token_signing_alg_values_supported: ["RS256"],
+      claims_supported: ["sub", "name", "email", "email_verified"],
     });
   });
 
@@ -277,7 +291,9 @@ describe("It as an OpenID Connect provider", () => {
       headers: { authorization: `Bearer ${String(tokens.body.access_token)}` },
     });
     expect(userInfo.status).toBe(200);
-    expect(await userInfo.json()).toMatchObject({
+    // Exactly the claims It shares: not the plugin's split `given_name` and
+    // `family_name`, nor `picture`.
+    expect(await userInfo.json()).toEqual({
       sub,
       name: placeholderName,
       email,
@@ -294,6 +310,16 @@ describe("It as an OpenID Connect provider", () => {
     expect(refreshed.body.access_token).not.toBe(tokens.body.access_token);
     expect(refreshed.body.refresh_token).not.toBe(tokens.body.refresh_token);
 
+    // A refresh token that has been swapped for a new one no longer works.
+    const reused = await exchange({
+      grant_type: "refresh_token",
+      client_id: proveHowDesktopClientId,
+      refresh_token: String(tokens.body.refresh_token),
+    });
+    expect(reused.status).toBe(400);
+    expect(reused.body.error).toBe("invalid_grant");
+    expect(reused.body.access_token).toBeUndefined();
+
     // Someone already signed in to It goes straight back to the app.
     const again = pkce();
     const signedIn = await navigate(
@@ -308,6 +334,8 @@ describe("It as an OpenID Connect provider", () => {
       "http://127.0.0.1:61000/callback",
     );
     expect(secondCallback.searchParams.get("code")).toBeTruthy();
+    expect(secondCallback.searchParams.get("state")).toBe("state-from-the-app");
+    expect(secondCallback.searchParams.get("iss")).toBe(issuer);
 
     // The sign-in code never reaches anything but the development log line.
     expect(JSON.stringify(signIn.body)).not.toContain(email);
@@ -349,6 +377,9 @@ describe("It as an OpenID Connect provider", () => {
       "http://127.0.0.1:53682/callback",
     );
     expect(location.searchParams.get("error")).toBe("invalid_request");
+    expect(location.searchParams.get("state")).toBe("state-from-the-app");
+    // RFC 9207 section 2: error responses name the issuer too.
+    expect(location.searchParams.get("iss")).toBe(issuer);
     expect(location.searchParams.get("code")).toBeNull();
   });
 
@@ -376,21 +407,103 @@ describe("It as an OpenID Connect provider", () => {
     expect(tokens.body.access_token).toBeUndefined();
   });
 
-  it("lets nobody register or edit clients over HTTP", async () => {
-    const { cookie } = await signInWithEmailCode(`${appOrigin}/sign-in`);
-    const response = await call("/auth/oauth2/create-client", {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        origin: appOrigin,
-        cookie,
-      },
-      body: JSON.stringify({
-        redirect_uris: ["http://127.0.0.1/callback"],
-        token_endpoint_auth_method: "none",
-      }),
+  it("stops a refresh token working once the app revokes it", async () => {
+    const { verifier, challenge } = pkce();
+    const redirectUri = "http://127.0.0.1:53682/callback";
+    const authorize = await navigate(
+      authorizeUrl(proveHowRequest(redirectUri, challenge)),
+    );
+    const signIn = await signInWithEmailCode(
+      authorize.headers.get("location") ?? "",
+    );
+    const code = new URL(String(signIn.body.url)).searchParams.get("code");
+    const tokens = await exchange({
+      grant_type: "authorization_code",
+      client_id: proveHowDesktopClientId,
+      code: code ?? "",
+      redirect_uri: redirectUri,
+      code_verifier: verifier,
     });
-    expect(response.status).toBe(401);
+    const refreshToken = String(tokens.body.refresh_token);
+
+    // What Prove.how sends when someone signs out.
+    const revoked = await call("/auth/oauth2/revoke", {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        client_id: proveHowDesktopClientId,
+        token: refreshToken,
+        token_type_hint: "refresh_token",
+      }).toString(),
+    });
+    expect(revoked.status).toBe(200);
+
+    const refreshed = await exchange({
+      grant_type: "refresh_token",
+      client_id: proveHowDesktopClientId,
+      refresh_token: refreshToken,
+    });
+    expect(refreshed.status).toBe(400);
+    expect(refreshed.body.error).toBe("invalid_grant");
+    expect(refreshed.body.access_token).toBeUndefined();
+  });
+
+  it("lets nobody register, edit, or delete clients over HTTP", async () => {
+    const { cookie } = await signInWithEmailCode(`${appOrigin}/sign-in`);
+    const headers = {
+      "content-type": "application/json",
+      origin: appOrigin,
+      cookie,
+    };
+    const newClient = {
+      redirect_uris: ["http://127.0.0.1/callback"],
+      token_endpoint_auth_method: "none",
+    };
+    const attempts: [string, unknown][] = [
+      ["/auth/oauth2/create-client", newClient],
+      // Dynamic client registration (RFC 7591), signed in or not.
+      ["/auth/oauth2/register", newClient],
+      [
+        "/auth/oauth2/update-client",
+        {
+          client_id: proveHowDesktopClientId,
+          update: { redirect_uris: ["https://attacker.example/callback"] },
+        },
+      ],
+      ["/auth/oauth2/delete-client", { client_id: proveHowDesktopClientId }],
+      [
+        "/auth/oauth2/client/rotate-secret",
+        { client_id: proveHowDesktopClientId },
+      ],
+    ];
+    for (const [path, body] of attempts) {
+      const response = await call(path, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(body),
+      });
+      expect(response.status, path).toBeGreaterThanOrEqual(400);
+      expect(response.status, path).toBeLessThan(500);
+    }
+    const anonymous = await call("/auth/oauth2/register", {
+      method: "POST",
+      headers: { "content-type": "application/json", origin: appOrigin },
+      body: JSON.stringify(newClient),
+    });
+    expect(anonymous.status).toBeGreaterThanOrEqual(400);
+    expect(anonymous.status).toBeLessThan(500);
+
+    // The desktop app's client is still there, unchanged.
+    const { challenge } = pkce();
+    const authorize = await navigate(
+      authorizeUrl(
+        proveHowRequest("http://127.0.0.1:53682/callback", challenge),
+      ),
+    );
+    const signInPage = new URL(authorize.headers.get("location") ?? "");
+    expect(`${signInPage.origin}${signInPage.pathname}`).toBe(
+      `${appOrigin}/sign-in`,
+    );
   });
 });
 // biome-ignore-end lint/style/useNamingConvention: OAuth parameters and OpenID Connect claims keep their protocol names.

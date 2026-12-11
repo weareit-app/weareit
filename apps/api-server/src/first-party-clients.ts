@@ -1,33 +1,24 @@
 import type { BetterAuthPlugin } from "better-auth";
+import {
+  firstPartyApps,
+  oauthGrantTypes,
+  oauthScopes,
+  proveHowDesktopClientId,
+} from "@it/api-contract/first-party-apps";
 import type { Log } from "@it/log/log";
 
-// The OAuth clients It trusts as its own: apps that sign people in with their
-// It account (docs/architecture/decisions.md, "It as an OpenID Connect
-// provider"). They are config, not data people create: nobody can register or
-// edit a client over HTTP (`clientPrivileges` in auth.ts), and the API server
-// writes these rows at startup, so a fresh database has them as soon as the
-// server runs.
-
-export const proveHowDesktopClientId = "prove-how-desktop";
-
-// Scopes It can grant. `goals` and `tasks` are for Prove.how. It has no goals
-// or tasks of its own yet, so no API reads either scope: granting them gates
-// nothing until such an API exists.
-export const oauthScopes = [
-  "openid",
-  "profile",
-  "email",
-  "offline_access",
-  "goals",
-  "tasks",
-] as const;
+// The OAuth clients It trusts as its own (`firstPartyApps` in
+// @it/api-contract). They are config, not data people create: nobody can
+// register or edit a client over HTTP (`clientPrivileges` in auth.ts), and the
+// API server writes these rows at startup, so a fresh database has them as
+// soon as the server runs.
 
 // Rows of the plugin's `oauthClient` model, by its field names
 // (@better-auth/oauth-provider 1.7.8, `schema.oauthClient`).
-const firstPartyClients = [
+const firstPartyClientRows = [
   {
     clientId: proveHowDesktopClientId,
-    name: "Prove.how",
+    name: firstPartyApps[proveHowDesktopClientId].name,
     // A public native app (RFC 8252): no secret, so PKCE with S256 is
     // required. The plugin requires PKCE of every client whose
     // token_endpoint_auth_method is `none` and accepts only S256
@@ -43,7 +34,7 @@ const firstPartyClients = [
     // (`findRegisteredRedirectUri` in @better-auth/oauth-provider 1.7.8's
     // dist, checked 2026-12-11), so the app may listen on any free port.
     redirectUris: ["http://127.0.0.1/callback"],
-    grantTypes: ["authorization_code", "refresh_token"],
+    grantTypes: [...oauthGrantTypes],
     responseTypes: ["code"],
     scopes: [...oauthScopes],
     // First party: no consent screen. The sign-in page says what Prove.how
@@ -53,18 +44,22 @@ const firstPartyClients = [
   },
 ];
 
-export function firstPartyClientsPlugin(log: Log) {
+// Writes the rows when the auth context starts. A row that can't be written
+// stops the server (server.ts awaits the context before listening), since an
+// app can't sign anyone in without it; a row another server instance wrote
+// first counts as written.
+export function firstPartyClients(log: Log) {
   return {
     id: "it-first-party-clients",
     async init(ctx) {
-      for (const client of firstPartyClients) {
+      for (const client of firstPartyClientRows) {
         const where = [{ field: "clientId", value: client.clientId }];
+        const now = new Date();
         try {
           const existing = await ctx.adapter.findOne({
             model: "oauthClient",
             where,
           });
-          const now = new Date();
           if (existing)
             await ctx.adapter.update({
               model: "oauthClient",
@@ -77,12 +72,15 @@ export function firstPartyClientsPlugin(log: Log) {
               data: { ...client, createdAt: now, updatedAt: now },
             });
         } catch (error) {
-          // Another server instance may have written the row first; anything
-          // else shows up as `invalid_client` when the app signs in.
+          const written = await ctx.adapter
+            .findOne({ model: "oauthClient", where })
+            .catch(() => null);
+          if (written) continue;
           log.error("first_party_client_not_saved", {
             clientId: client.clientId,
             cause: error,
           });
+          throw error;
         }
       }
     },
