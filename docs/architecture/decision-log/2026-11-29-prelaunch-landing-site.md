@@ -1,3 +1,0 @@
-# 2026-11-29
-
-Until launch, `weareit.app` serves a landing-only build of the app (`EXPO_PUBLIC_SITE=landing`, routes in `apps/app/landing/`): the living mark, "It can be better.", an email signup, and an About page. The founder chose a build setting on master over a separate branch, keeping the list in Resend (the email provider already chosen) through a small Cloudflare Worker that holds the API key and adds double opt-in with signed, stateless confirmation links, over a hosted list such as Buttondown (its account signup failed) or deploying It's API early, and indexable landing pages with `noindex` on every full-app build. Change: `openspec/changes/prelaunch-landing-site`.
