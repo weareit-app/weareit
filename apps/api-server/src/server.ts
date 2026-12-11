@@ -5,7 +5,7 @@ import { createDatabase } from "@it/database/database";
 import { createLog } from "@it/log/log";
 import { checkDatabaseReadiness } from "@it/database/readiness";
 import { createApiDocs } from "./api-docs";
-import { createAuth } from "./auth";
+import { createAuth, postgresAuthDatabase } from "./auth";
 import { logAuthFailure } from "./log-auth-failure";
 import { logUndeclaredErrors } from "./log-undeclared-errors";
 import { requestListener } from "./request-listener";
@@ -38,7 +38,7 @@ export async function startApiServer(env: ServerEnv) {
   }
 
   const db = createDatabase(env.databaseUrl);
-  const auth = createAuth(db, log, env);
+  const auth = createAuth(postgresAuthDatabase(db), log, env);
   const router = createApiRouter(db);
   const supportPayments = createStripeSupport(db, env);
   const handler = new RPCHandler(router, {

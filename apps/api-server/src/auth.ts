@@ -1,15 +1,33 @@
 import { expo } from "@better-auth/expo";
-import { betterAuth } from "better-auth";
-import { emailOTP } from "better-auth/plugins";
+import { oauthProvider } from "@better-auth/oauth-provider";
+import { type DBAdapterInstance, betterAuth } from "better-auth";
+import { emailOTP, jwt } from "better-auth/plugins";
 import nodemailer from "nodemailer";
 import type { ItDatabase } from "@it/database/database";
 import type { Log } from "@it/log/log";
 import type { ServerEnv } from "./env";
+import { firstPartyClientsPlugin, oauthScopes } from "./first-party-clients";
+
+// Where Better Auth keeps its tables: It's Postgres database in the server,
+// Better Auth's memory adapter in tests.
+export function postgresAuthDatabase(db: ItDatabase) {
+  return {
+    db,
+    type: "postgres" as const,
+    schemaName: "public",
+    transaction: true,
+  };
+}
+
+type AuthDatabase = ReturnType<typeof postgresAuthDatabase> | DBAdapterInstance;
 
 export function createAuth(
-  db: ItDatabase,
+  database: AuthDatabase,
   log: Log,
-  env: Pick<ServerEnv, "auth" | "smtp" | "webOrigins" | "isProduction">,
+  env: Pick<
+    ServerEnv,
+    "auth" | "smtp" | "webOrigins" | "isProduction" | "publicAppUrl"
+  >,
 ) {
   const { smtp } = env;
   const mailer = smtp
@@ -27,16 +45,63 @@ export function createAuth(
     ...(env.isProduction ? [] : ["exp://**"]),
   ];
 
+  // It as an OpenID Connect provider (docs/architecture/decisions.md, "It as
+  // an OpenID Connect provider"). The issuer is the auth base URL, which is
+  // where the plugin serves discovery:
+  // `<issuer>/.well-known/openid-configuration`.
+  const issuer = new URL("/auth", env.auth.baseUrl).toString();
+  // People sign in on the web app's sign-in page, which hands the signed
+  // authorization request back to the server with the sign-in.
+  const signInPage = new URL("/sign-in", env.publicAppUrl).toString();
+
   return betterAuth({
     appName: "It",
     // biome-ignore lint/style/useNamingConvention: better-auth names this option.
     baseURL: env.auth.baseUrl,
     basePath: "/auth",
     secret: env.auth.secret,
-    database: { db, type: "postgres", schemaName: "public", transaction: true },
+    database,
     trustedOrigins,
     plugins: [
       expo(),
+      jwt({
+        // Every OpenID Connect provider must offer RS256 for ID tokens
+        // (OpenID Connect Discovery 1.0, section 3,
+        // `id_token_signing_alg_values_supported`, checked 2026-12-11); the
+        // jwt plugin's default is EdDSA.
+        jwks: { keyPairConfig: { alg: "RS256" } },
+        jwt: { issuer },
+        // Sessions stay cookies; nothing here needs a session JWT header.
+        disableSettingJwtHeader: true,
+      }),
+      oauthProvider({
+        scopes: [...oauthScopes],
+        loginPage: signInPage,
+        // Every client It has skips consent (first-party-clients.ts), so
+        // nothing reaches a consent page; the option is required.
+        consentPage: signInPage,
+        grantTypes: ["authorization_code", "refresh_token"],
+        // The plugin puts these claims only in userinfo, as OpenID Connect
+        // Core 1.0 section 5.4 describes when an access token is issued
+        // (`createIdToken` in @better-auth/oauth-provider 1.7.8's dist, and
+        // the spec, checked 2026-12-11). The ID token carries them as well, so
+        // an app knows who signed in without a second request.
+        customIdTokenClaims: ({ user, scopes }) => ({
+          ...(scopes.includes("profile") ? { name: user.name } : {}),
+          ...(scopes.includes("email")
+            ? {
+                email: user.email,
+                // biome-ignore lint/style/useNamingConvention: an OpenID Connect claim name.
+                email_verified: user.emailVerified,
+              }
+            : {}),
+        }),
+        // Clients are config, written at startup: nobody manages them or
+        // protected resources over HTTP.
+        clientPrivileges: () => false,
+        resourcePrivileges: () => false,
+      }),
+      firstPartyClientsPlugin(log),
       emailOTP({
         otpLength: 8,
         expiresIn: 10 * 60,

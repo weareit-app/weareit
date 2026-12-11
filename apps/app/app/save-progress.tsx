@@ -7,6 +7,7 @@ import { apiClient } from "../src/api-client";
 import { usePublishedContent } from "../src/content/use-published-content";
 import { Page } from "../src/components/page";
 import { authClient } from "../src/auth/auth-client";
+import { placeholderAccountName } from "../src/auth/placeholder-account-name";
 import { useOnboardingStore } from "../src/state/onboarding-store";
 
 export default function SaveProgressScreen() {
@@ -59,7 +60,7 @@ export default function SaveProgressScreen() {
       const result = await authClient.signIn.emailOtp({
         email,
         otp: otp.trim(),
-        name: "It explorer",
+        name: placeholderAccountName,
       });
       if (result.error) throw new Error(result.error.message);
       if (!contentQuery.data)

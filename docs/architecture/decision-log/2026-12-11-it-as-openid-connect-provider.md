@@ -1,0 +1,3 @@
+# 2026-12-11
+
+It becomes an OAuth 2.1 and OpenID Connect provider, so the Prove.how desktop app can sign people in with their It account through the system browser (founder decision). It uses Better Auth's `@better-auth/oauth-provider` 1.7.8 and `jwt` plugin rather than a separate identity server, so accounts, sessions, and the email-code sign-in stay in one place, and passkeys or "Sign in with GitHub" added to It later work for Prove.how too. Prove.how's client is a trusted first party with no consent screen; the sign-in page says in one line what it will see. Clients are written by the API server from its config rather than registered over HTTP. Recorded in `docs/architecture/decisions.md` (Identity and privacy); change: `openspec/changes/prove-how-sign-in`.
