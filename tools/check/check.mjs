@@ -14,6 +14,7 @@ import { fileURLToPath } from "node:url";
 export const STEPS = [
   "node tools/action-pins/check-action-pins.mjs",
   "node tools/decision-records/check-no-adr-folder.mjs",
+  "node tools/rule-tiers/check-rule-tiers.mjs",
   "node tools/skills-sync/sync-skills.mjs --check",
   "pnpm run check:generated",
   "pnpm run typecheck",
